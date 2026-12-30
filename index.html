@@ -488,14 +488,17 @@
             </select>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button type="button" id="btn-ledger-add-member" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
-              + 수급자 신규등록
-            </button>
-            <button type="button" id="btn-generate-month" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
-              당월 청구 일괄생성
+            <button type="button" id="btn-open-cf-billing" class="px-3 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+              케어포 당월 청구서 올리기 (.xlsx/.csv)
             </button>
             <button type="button" id="btn-open-bank-match" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
               국민은행 입출금 올리기
+            </button>
+            <button type="button" id="btn-generate-month" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+              당월 빈 대장 생성
+            </button>
+            <button type="button" id="btn-ledger-add-member" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
+              + 수급자 등록
             </button>
             <button type="button" id="btn-export-ledger-csv" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
               엑셀(CSV) 저장
@@ -528,7 +531,7 @@
         </div>
 
         <p class="text-xs text-[var(--muted-foreground)]">
-          💡 표의 <strong>출석일수</strong>를 입력하면 <code>출석일수 × (식대+간식비 단가)</code>로 비급여와 총 청구액이 자동 계산됩니다. 각 줄의 <strong>[수납]</strong> 버튼으로 상세 금액·입금을 수정할 수 있습니다.
+          💡 매달 <strong>[케어포 당월 청구서 올리기]</strong>로 전원 청구액을 한 번에 채우거나, 아래 표의 <strong>출석일수 · 급여 본인부담 · 수납액</strong> 칸에 엑셀처럼 바로 입력하면 즉시 저장·계산됩니다.
         </p>
 
         <!-- Ledger Table -->
@@ -577,7 +580,7 @@
           </div>
         </div>
         <form id="form-quick-member" class="space-y-3">
-          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
+          <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
             <div>
               <label class="block text-xs text-[var(--muted-foreground)] mb-1">수급자 성명 *</label>
               <input type="text" id="qm-name" required placeholder="예: 홍길동" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
@@ -607,12 +610,8 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs text-[var(--muted-foreground)] mb-1">월 법정 본인부담금(원)</label>
-              <input type="number" id="qm-copay" min="0" step="10" value="180000" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
-            </div>
-            <div>
-              <label class="block text-xs text-[var(--muted-foreground)] mb-1">월 식대·비급여(원)</label>
-              <input type="number" id="qm-meal" min="0" step="100" value="80000" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
+              <label class="block text-xs text-[var(--muted-foreground)] mb-1">생년월일</label>
+              <input type="text" id="qm-birth" placeholder="1940-01-01" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
             </div>
             <div>
               <label class="block text-xs text-[var(--muted-foreground)] mb-1">주 보호자 성명 *</label>
@@ -632,11 +631,7 @@
               <label class="block text-xs text-[var(--muted-foreground)] mb-1">보호자 연락처 *</label>
               <input type="text" id="qm-g1-phone" required placeholder="010-0000-0000" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
             </div>
-            <div>
-              <label class="block text-xs text-[var(--muted-foreground)] mb-1">생년월일</label>
-              <input type="text" id="qm-birth" placeholder="1940-01-01" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
-            </div>
-            <div class="sm:col-span-2 flex items-end gap-2">
+            <div class="col-span-2 flex items-end gap-2">
               <div class="flex-1">
                 <label class="block text-xs text-[var(--muted-foreground)] mb-1">메모 / 특이사항</label>
                 <input type="text" id="qm-memo" placeholder="예: 자동이체, 송영시 명세서 전달" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]" />
@@ -646,6 +641,7 @@
               </button>
             </div>
           </div>
+          <p class="text-xs text-[var(--muted-foreground)]">매달 달라지는 청구 금액은 여기서 적지 않으셔도 됩니다 — <strong>[2. 본인부담금 수납대장]</strong>에서 케어포 청구서 엑셀로 한 번에 올리거나 바로 입력할 수 있습니다.</p>
         </form>
       </div>
 
@@ -676,7 +672,7 @@
                 <th class="px-3 py-2.5 font-semibold">부담률 / 급여유형</th>
                 <th class="px-3 py-2.5 font-semibold">주 보호자 (관계 · 연락처)</th>
                 <th class="px-3 py-2.5 font-semibold">부 보호자 / 수령방식</th>
-                <th class="px-3 py-2.5 font-semibold text-right">기본 월 청구(예상)</th>
+                <th class="px-3 py-2.5 font-semibold">메모 / 특이사항</th>
                 <th class="px-3 py-2.5 font-semibold text-center">상태</th>
                 <th class="px-3 py-2.5 font-semibold text-center">관리</th>
               </tr>
@@ -982,10 +978,12 @@
           </div>
         </div>
 
-        <!-- Section B: 기본 월 청구 금액 설정 -->
-        <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
-          <h4 class="text-xs font-bold text-[var(--muted-foreground)] uppercase tracking-wide">2. 기본 월 청구 기준 (당월 일괄생성 시 자동 적용)</h4>
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <!-- Section B: 선택 입력(기본 월 청구 금액 — 접힘) -->
+        <details class="pt-2 border-t border-[var(--border)]">
+          <summary class="text-xs font-semibold text-[var(--muted-foreground)] cursor-pointer select-none">
+            선택 입력: 기본 월 청구 기준 (비워두셔도 됨 · 매달 케어포 청구서 엑셀로 일괄 입력)
+          </summary>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 mt-2.5">
             <div>
               <label class="block text-xs mb-1">급여비용 총액(원)</label>
               <input type="number" id="m-def-total" min="0" step="100" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)]" />
@@ -999,12 +997,11 @@
               <input type="number" id="m-def-meal" min="0" step="100" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)]" />
             </div>
             <div>
-              <label class="block text-xs mb-1">간식·기타 비급여(원)</label>
+              <label class="block text-xs mb-1">기타 비급여(원)</label>
               <input type="number" id="m-def-other" min="0" step="100" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-[var(--border)] bg-[var(--background)]" />
             </div>
           </div>
-          <p class="text-xs text-[var(--muted-foreground)]">급여비용 총액을 입력하면 본인부담률에 맞춰 법정 본인부담금이 자동 계산됩니다(직접 수정 가능).</p>
-        </div>
+        </details>
 
         <!-- Section C: 케어포 보호자 정보 -->
         <div class="space-y-2.5 pt-2 border-t border-[var(--border)]">
@@ -1276,6 +1273,63 @@
       </div>
 
       <div id="carefor-preview-results" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Modal 6: 케어포 당월 청구서(본인부담금 청구내역) 엑셀 일괄 올리기 -->
+  <div id="modal-cf-billing" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <div>
+          <h3 id="modal-cf-billing-title" class="text-base font-bold">케어포 당월 청구서(본인부담금) 엑셀 일괄 올리기</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            매달 케어포에서 내려받은 <strong>당월 본인부담금 청구내역 엑셀(.xlsx/.xls/.csv)</strong>을 올리면 전원 급여총액·공단부담금·법정본인부담금·출석일수·식대가 한 번에 입력됩니다.
+          </p>
+        </div>
+        <button type="button" data-close-modal="modal-cf-billing" class="text-xs px-2.5 py-1 rounded border border-[var(--border)] shrink-0">닫기</button>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+              케어포 청구서 엑셀/CSV 선택
+              <input type="file" id="cf-billing-file" accept=".xlsx,.xls,.csv,.txt" class="hidden" />
+            </label>
+            <span id="cfb-file-name" class="text-xs text-[var(--muted-foreground)]">선택된 파일 없음 (.xlsx, .xls, .csv 지원)</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-download-cfb-tpl" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]">
+              청구서 표준양식(CSV) 받기
+            </button>
+            <button type="button" id="btn-sample-cfb-paste" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+              케어포 청구서 예시 불러오기
+            </button>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs pt-1">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="cfb-sync-nhis" checked class="accent-[var(--primary)]" />
+            <span>공단부담금 합계도 [1. 월간 결산] 수입 파트에 자동 반영</span>
+          </label>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="cfb-add-missing" checked class="accent-[var(--primary)]" />
+            <span>명단에 없는 어르신도 자동 등록</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="cfb-paste-area" class="text-xs font-semibold text-[var(--muted-foreground)]">또는 케어포 청구서 엑셀에서 표를 복사해 붙여넣기 (제목 줄 포함)</label>
+          <button type="button" id="btn-run-cfb-parse" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+            붙여넣은 청구서 분석
+          </button>
+        </div>
+        <textarea id="cfb-paste-area" rows="4" placeholder="케어포 당월 청구내역 엑셀을 Ctrl+A → Ctrl+C 해서 여기에 붙여넣어 주세요." class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></textarea>
+      </div>
+
+      <div id="cfb-preview-results" class="space-y-3"></div>
     </div>
   </div>
 
@@ -1936,13 +1990,17 @@
                   <span class="text-xs text-[var(--muted-foreground)]">일</span>
                 </div>
               </td>
-              <td class="px-3 py-2.5 text-right tabular-nums">${fmtNum(st.copay)}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums">
+                <input type="number" min="0" step="10" data-ledger-copay-id="${m.id}" value="${st.copay}" class="w-24 px-1.5 py-1 text-xs text-right tabular-nums rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] font-semibold" />
+              </td>
               <td class="px-3 py-2.5 text-right tabular-nums">
                 <div>${fmtNum(st.nonBenefit + st.carryover)}</div>
                 <div class="text-xs text-[var(--muted-foreground)]">식 ${fmtNum(st.meal)} · 간 ${fmtNum(st.snack)}${st.other > 0 ? ` · 기 ${fmtNum(st.other)}` : ''}</div>
               </td>
               <td class="px-3 py-2.5 text-right font-semibold tabular-nums">${fmtNum(st.totalDue)}</td>
-              <td class="px-3 py-2.5 text-right font-semibold tabular-nums text-[var(--success)]">${fmtNum(st.paid)}</td>
+              <td class="px-3 py-2.5 text-right tabular-nums">
+                <input type="number" min="0" step="10" data-ledger-paid-id="${m.id}" value="${st.paid}" class="w-24 px-1.5 py-1 text-xs text-right tabular-nums rounded border border-[var(--border)] bg-[var(--background)] text-[var(--success)] font-bold" />
+              </td>
               <td class="px-3 py-2.5 text-right font-semibold tabular-nums ${st.unpaid > 0 ? 'text-[var(--error)]' : 'text-[var(--muted-foreground)]'}">${fmtNum(st.unpaid)}</td>
               <td class="px-3 py-2.5">
                 <div>${rec.paidDate ? escapeHtml(rec.paidDate) : '-'}</div>
@@ -1951,7 +2009,7 @@
               <td class="px-3 py-2.5 text-center">${badge}</td>
               <td class="px-3 py-2.5 text-center">
                 <div class="inline-flex flex-wrap justify-center gap-1">
-                  <button type="button" data-action="pay" data-id="${m.id}" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">수납</button>
+                  <button type="button" data-action="pay" data-id="${m.id}" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">상세</button>
                   <button type="button" data-action="stmt" data-id="${m.id}" class="px-2 py-1 text-xs rounded border border-[var(--border)] hover:bg-[var(--secondary)]">명세서</button>
                   <button type="button" data-action="rcpt" data-id="${m.id}" class="px-2 py-1 text-xs rounded border border-[var(--border)] hover:bg-[var(--secondary)]">영수증</button>
                 </div>
@@ -2936,6 +2994,294 @@
       }
 
       // =========================================================================
+      // 케어포 당월 청구서(본인부담금 청구내역) 엑셀 일괄 올리기 파서
+      // =========================================================================
+      let cfbParsedRows = [];
+      let cfbMatchedCols = [];
+
+      function parseCareforBillingMatrix(matrix) {
+        if (!Array.isArray(matrix) || matrix.length === 0) return { rows: [], matchedCols: [] };
+
+        let headerIdx = -1;
+        const cols = {
+          name: -1, cert: -1, grade: -1, rate: -1, days: -1,
+          totalBenefit: -1, nhis: -1, copay: -1, meal: -1, snack: -1, other: -1, nonBenTotal: -1, totalDue: -1
+        };
+        const labels = [];
+
+        for (let r = 0; r < Math.min(matrix.length, 20); r++) {
+          const row = matrix[r].map(c => String(c ?? '').replace(/\s+/g, ''));
+          const nameIdx = row.findIndex(c => /^(수급자명|수급자|어르신명|어르신|이용자명|이용자|대상자명|성명|이름)$/.test(c));
+          const hasBillingCol = row.some(c => /(본인부담|급여총액|급여비용|공단부담|식대|식사|청구액|청구합계|비급여|출석|이용일)/.test(c));
+          if (nameIdx >= 0 && hasBillingCol) {
+            headerIdx = r;
+            cols.name = nameIdx;
+            row.forEach((c, idx) => {
+              if (!c || idx === nameIdx) return;
+              if (cols.cert < 0 && /(인정번호|장기요양번호)/.test(c)) { cols.cert = idx; labels.push('인정번호'); }
+              else if (cols.grade < 0 && /(장기요양등급|요양등급|^등급$)/.test(c)) { cols.grade = idx; labels.push('등급'); }
+              else if (cols.rate < 0 && /(본인부담률|본인부담율|부담률|감경구분|본인부담구분)/.test(c)) { cols.rate = idx; labels.push('부담률'); }
+              else if (cols.days < 0 && /(출석일수|이용일수|급여일수|출석일|이용일|^일수$)/.test(c)) { cols.days = idx; labels.push('출석일수'); }
+              else if (cols.totalBenefit < 0 && /(급여비용총액|총급여비용|급여총액|수가총액|총수가)/.test(c)) { cols.totalBenefit = idx; labels.push('급여비용총액'); }
+              else if (cols.nhis < 0 && /(공단부담금|공단청구액|공단부담|공단지원)/.test(c)) { cols.nhis = idx; labels.push('공단부담금'); }
+              else if (cols.totalDue < 0 && /(본인부담총액|총청구액|총본인부담|청구합계|납부할금액|납부금액|실청구액|청구액합계)/.test(c)) { cols.totalDue = idx; labels.push('총청구액'); }
+              else if (cols.copay < 0 && /(법정본인부담|급여본인부담|본인부담금|본인부담액)/.test(c)) { cols.copay = idx; labels.push('법정본인부담금'); }
+              else if (cols.meal < 0 && /(식사재료비|식대|식비|급식비)/.test(c)) { cols.meal = idx; labels.push('식대'); }
+              else if (cols.snack < 0 && /(간식비|간식)/.test(c)) { cols.snack = idx; labels.push('간식비'); }
+              else if (cols.other < 0 && /(기타비급여|이미용|이·미용|기타비용)/.test(c)) { cols.other = idx; labels.push('기타비급여'); }
+              else if (cols.nonBenTotal < 0 && /(비급여합계|비급여계|비급여총액|^비급여$)/.test(c)) { cols.nonBenTotal = idx; labels.push('비급여'); }
+            });
+            break;
+          }
+        }
+
+        if (headerIdx < 0) return { rows: [], matchedCols: [] };
+        const u = getUnitPrices();
+        const rows = [];
+
+        for (let r = headerIdx + 1; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!row || row.length === 0) continue;
+          const name = String(row[cols.name] ?? '').trim();
+          if (!name || /^(합계|총계|소계|계|인원|수급자명|성명)$/.test(name)) continue;
+
+          const certNo = cols.cert >= 0 ? String(row[cols.cert] ?? '').trim() : '';
+          const matchedMember = state.members.find(m =>
+            (certNo && m.certNo && m.certNo === certNo) || m.name === name
+          );
+          const grade = cols.grade >= 0 ? normalizeCareforGrade(row[cols.grade]) : (matchedMember ? matchedMember.grade : '3등급');
+          const copayRate = cols.rate >= 0 ? normalizeCareforCopayRate(row[cols.rate]) : (matchedMember ? matchedMember.copayRate : 15);
+
+          let totalBenefit = cols.totalBenefit >= 0 ? parseKbAmount(row[cols.totalBenefit]) : 0;
+          let nhis = cols.nhis >= 0 ? parseKbAmount(row[cols.nhis]) : 0;
+          let copay = cols.copay >= 0 ? parseKbAmount(row[cols.copay]) : 0;
+          let meal = cols.meal >= 0 ? parseKbAmount(row[cols.meal]) : 0;
+          let snack = cols.snack >= 0 ? parseKbAmount(row[cols.snack]) : 0;
+          let other = cols.other >= 0 ? parseKbAmount(row[cols.other]) : 0;
+          const nonBenTotal = cols.nonBenTotal >= 0 ? parseKbAmount(row[cols.nonBenTotal]) : 0;
+          const totalDueCol = cols.totalDue >= 0 ? parseKbAmount(row[cols.totalDue]) : 0;
+          let attendDays = cols.days >= 0 ? Math.min(31, parseKbAmount(row[cols.days])) : 0;
+
+          if (meal === 0 && snack === 0 && other === 0 && nonBenTotal > 0) {
+            meal = nonBenTotal;
+          } else if (meal === 0 && snack === 0 && attendDays > 0) {
+            meal = attendDays * u.meal;
+            snack = attendDays * u.snack;
+          }
+
+          if (copay === 0 && totalDueCol > 0) {
+            copay = Math.max(0, totalDueCol - (meal + snack + other));
+          }
+          if (totalBenefit === 0) {
+            if (nhis > 0) totalBenefit = nhis + copay;
+            else if (copay > 0 && copayRate > 0) totalBenefit = Math.round((copay * 100) / copayRate / 100) * 100;
+          }
+          if (nhis === 0 && totalBenefit > 0) {
+            nhis = Math.max(0, totalBenefit - copay);
+          }
+          if (attendDays === 0 && meal > 0 && u.meal > 0) {
+            attendDays = Math.min(31, Math.round(meal / u.meal));
+          }
+
+          const totalDue = copay + meal + snack + other;
+          if (totalBenefit === 0 && totalDue === 0) continue;
+
+          rows.push({
+            name, certNo, grade, copayRate, attendDays,
+            totalBenefit, nhis, copay, meal, snack, other, totalDue,
+            memberId: matchedMember ? matchedMember.id : null
+          });
+        }
+
+        return { rows, matchedCols: ['수급자명', ...labels] };
+      }
+
+      function renderCfbPreview() {
+        const container = $('cfb-preview-results');
+        if (cfbParsedRows.length === 0) {
+          container.innerHTML = '<div class="text-xs text-[var(--error)]">청구 내역을 인식하지 못했습니다. 엑셀에 "수급자명"과 "본인부담금/급여비용총액/식대/출석일수" 등의 제목 줄이 포함되어 있는지 확인해 주세요.</div>';
+          return;
+        }
+        const sumNhis = cfbParsedRows.reduce((a, x) => a + x.nhis, 0);
+        const sumDue = cfbParsedRows.reduce((a, x) => a + x.totalDue, 0);
+        const newCnt = cfbParsedRows.filter(x => !x.memberId).length;
+
+        container.innerHTML = `
+          <div class="border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="bg-[var(--background)] px-3.5 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-1 text-xs">
+                <div class="font-bold">청구서 인식 완료: 총 ${cfbParsedRows.length}명 ${newCnt > 0 ? `(미등록 어르신 ${newCnt}명 포함)` : '(전원 명단 매칭됨)'}</div>
+                <div class="text-[var(--muted-foreground)] tabular-nums">
+                  공단부담금 합계 <strong class="text-[var(--foreground)]">${fmtWon(sumNhis)}</strong> · 본인부담 총청구액 <strong class="text-[var(--foreground)]">${fmtWon(sumDue)}</strong> · 인식된 열: ${escapeHtml(cfbMatchedCols.join(', '))}
+                </div>
+              </div>
+              <button type="button" id="btn-apply-cfb-import" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 shrink-0">
+                ${getMonthLabel(state.currentMonth)} 수납대장에 일괄 반영
+              </button>
+            </div>
+            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+              <table class="w-full text-xs text-left border-collapse min-w-[740px]">
+                <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)] sticky top-0">
+                  <tr>
+                    <th class="px-2.5 py-2 font-semibold">수급자</th>
+                    <th class="px-2.5 py-2 font-semibold text-center">출석</th>
+                    <th class="px-2.5 py-2 font-semibold text-right">급여비용총액</th>
+                    <th class="px-2.5 py-2 font-semibold text-right">공단부담금</th>
+                    <th class="px-2.5 py-2 font-semibold text-right">법정본인부담</th>
+                    <th class="px-2.5 py-2 font-semibold text-right">식대·간식·기타</th>
+                    <th class="px-2.5 py-2 font-semibold text-right">총 청구액</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${cfbParsedRows.map(r => `
+                    <tr>
+                      <td class="px-2.5 py-2">
+                        <strong>${escapeHtml(r.name)}</strong>
+                        ${r.memberId ? '' : '<span class="ml-1 text-xs text-[var(--warning)]">(신규)</span>'}
+                      </td>
+                      <td class="px-2.5 py-2 text-center tabular-nums">${r.attendDays}일</td>
+                      <td class="px-2.5 py-2 text-right tabular-nums">${fmtNum(r.totalBenefit)}</td>
+                      <td class="px-2.5 py-2 text-right tabular-nums text-[var(--muted-foreground)]">${fmtNum(r.nhis)}</td>
+                      <td class="px-2.5 py-2 text-right font-semibold tabular-nums">${fmtNum(r.copay)}</td>
+                      <td class="px-2.5 py-2 text-right tabular-nums">${fmtNum(r.meal + r.snack + r.other)}</td>
+                      <td class="px-2.5 py-2 text-right font-bold tabular-nums">${fmtWon(r.totalDue)}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+
+        const applyBtn = $('btn-apply-cfb-import');
+        if (applyBtn) applyBtn.addEventListener('click', applyCareforBillingImport);
+      }
+
+      function applyCareforBillingImport() {
+        if (cfbParsedRows.length === 0) return;
+        const ym = state.currentMonth;
+        const syncNhis = $('cfb-sync-nhis').checked;
+        const addMissing = $('cfb-add-missing').checked;
+        const ledger = getMonthLedger(ym);
+
+        let applied = 0, addedMembers = 0, totalNhis = 0;
+        cfbParsedRows.forEach((r, idx) => {
+          let mId = r.memberId;
+          if (!mId) {
+            if (!addMissing) return;
+            mId = 'm' + Date.now() + '_' + idx;
+            state.members.push({
+              id: mId, name: r.name, birth: '', gender: '여', status: '이용중',
+              certNo: r.certNo || '', grade: r.grade, copayRate: r.copayRate, serviceType: '주야간보호',
+              address: '', defTotal: 0, defCopay: 0, defMeal: 0, defOther: 0,
+              g1Name: '', g1Rel: '자녀', g1Phone: '', g1Email: '', delivery: '카카오톡/문자',
+              payerAlias: r.name, g2Name: '', g2Rel: '', g2Phone: '', memo: ''
+            });
+            addedMembers++;
+          }
+          const prev = ledger[mId] || {};
+          const m = state.members.find(x => x.id === mId);
+          ledger[mId] = {
+            attendDays: r.attendDays,
+            totalBenefit: r.totalBenefit,
+            copay: r.copay,
+            meal: r.meal,
+            snack: r.snack,
+            other: r.other,
+            carryover: prev.carryover || 0,
+            paid: prev.paid || 0,
+            paidDate: prev.paidDate || '',
+            method: prev.method || '계좌이체',
+            payer: prev.payer || (m ? (m.payerAlias || m.g1Name || m.name) : r.name),
+            note: prev.note || ''
+          };
+          totalNhis += r.nhis;
+          applied++;
+        });
+
+        if (syncNhis && totalNhis > 0) {
+          const fin = getMonthFinance(ym);
+          fin.revNhis = totalNhis;
+        }
+
+        saveState();
+        $('modal-cf-billing').classList.add('hidden');
+        renderAll();
+        showToast(`${getMonthLabel(ym)} 케어포 청구서 ${applied}명 반영 완료!${addedMembers > 0 ? ` (신규 ${addedMembers}명 등록)` : ''}${syncNhis ? ` · 공단부담금 ${fmtWon(totalNhis)} 반영` : ''}`);
+      }
+
+      function runCfbParse() {
+        const text = ($('cfb-paste-area').value || '').trim();
+        if (!text) {
+          $('cfb-preview-results').innerHTML = '<div class="text-xs text-[var(--error)]">케어포 청구서 엑셀/CSV를 선택하거나 표를 붙여넣어 주세요.</div>';
+          return;
+        }
+        const res = parseCareforBillingMatrix(parseTextToMatrix(text));
+        cfbParsedRows = res.rows;
+        cfbMatchedCols = res.matchedCols;
+        renderCfbPreview();
+      }
+
+      function handleCfbFileUpload(file) {
+        if (!file) return;
+        $('cfb-file-name').textContent = file.name;
+        const lowerName = file.name.toLowerCase();
+        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+          if (typeof XLSX === 'undefined') {
+            $('cfb-preview-results').innerHTML = '<div class="text-xs text-[var(--warning)]">현재 미리보기 창에서는 .xlsx 직접 읽기가 제한됩니다. 라이브 웹 주소에서 열거나, 엑셀 표를 복사(Ctrl+C)해서 위 칸에 붙여넣어 주세요!</div>';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+              const res = parseCareforBillingMatrix(matrix);
+              cfbParsedRows = res.rows;
+              cfbMatchedCols = res.matchedCols;
+              renderCfbPreview();
+            } catch (err) {
+              $('cfb-preview-results').innerHTML = '<div class="text-xs text-[var(--error)]">엑셀 파일 읽기에 실패했습니다. 암호가 걸린 파일이면 엑셀에서 열어 표를 복사(Ctrl+C)해 붙여넣어 주세요!</div>';
+            }
+          };
+          reader.readAsArrayBuffer(file);
+          return;
+        }
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const buf = ev.target.result;
+          let text = new TextDecoder('utf-8').decode(buf);
+          if (text.includes('\uFFFD') || !/(수급자|성명|본인부담|급여|식대|청구)/.test(text)) {
+            try {
+              const krText = new TextDecoder('euc-kr').decode(buf);
+              if (/(수급자|성명|본인부담|급여|식대|청구)/.test(krText) || !krText.includes('\uFFFD')) text = krText;
+            } catch (e) { /* keep utf-8 */ }
+          }
+          $('cfb-paste-area').value = text;
+          runCfbParse();
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function openCfbModal() {
+        $('modal-cf-billing-title').textContent = `${getMonthLabel(state.currentMonth)} 케어포 당월 청구서(본인부담금) 일괄 올리기`;
+        $('cfb-preview-results').innerHTML = '';
+        $('cfb-file-name').textContent = '선택된 파일 없음 (.xlsx, .xls, .csv 지원)';
+        cfbParsedRows = [];
+        cfbMatchedCols = [];
+        $('modal-cf-billing').classList.remove('hidden');
+      }
+
+      function downloadCfbTemplateCsv() {
+        const lines = [
+          '수급자명,장기요양인정번호,출석일수,급여비용총액,공단부담금,법정본인부담금,식대,간식비,기타비급여,총청구액',
+          '김순자,L2403112201,21,1386000,1178100,207900,84000,21000,0,312900',
+          '이철호,L2308045512,18,1117800,950130,167670,72000,18000,0,257670'
+        ];
+        downloadFile(`케어포_당월청구서_표준양식_${state.currentMonth}.csv`, '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;');
+        showToast('케어포 당월 청구서 표준 양식(CSV)을 저장했습니다.');
+      }
+
+      // =========================================================================
       // TAB 3: Members & Guardians (Carefor Style)
       // =========================================================================
       function renderMembers() {
@@ -2958,7 +3304,6 @@
         }
 
         tbody.innerHTML = filtered.map(m => {
-          const estTotal = (Number(m.defCopay) || 0) + (Number(m.defMeal) || 0) + (Number(m.defOther) || 0);
           const statusCls = m.status === '이용중'
             ? 'text-[var(--success)]'
             : m.status === '입원/휴지' ? 'text-[var(--warning)]' : 'text-[var(--muted-foreground)]';
@@ -2984,9 +3329,8 @@
                 <div>${m.g2Name ? `${escapeHtml(m.g2Name)} (${escapeHtml(m.g2Phone || '-')})` : '<span class="text-[var(--muted-foreground)]">부 보호자 없음</span>'}</div>
                 <div class="text-xs text-[var(--muted-foreground)]">수령: ${escapeHtml(m.delivery || '-')}</div>
               </td>
-              <td class="px-3 py-2.5 text-right tabular-nums">
-                <div class="font-semibold">${fmtWon(estTotal)}</div>
-                <div class="text-xs text-[var(--muted-foreground)]">급여 ${fmtNum(m.defCopay)} + 비급여 ${fmtNum((m.defMeal || 0) + (m.defOther || 0))}</div>
+              <td class="px-3 py-2.5 max-w-[200px]">
+                <div class="text-xs text-[var(--muted-foreground)] truncate" title="${escapeHtml(m.memo || '')}">${escapeHtml(m.memo || '-')}</div>
               </td>
               <td class="px-3 py-2.5 text-center">
                 <span class="px-2 py-0.5 rounded-full text-xs font-semibold border border-[var(--border)] ${statusCls}">${escapeHtml(m.status)}</span>
@@ -4308,21 +4652,71 @@
         showToast(`1일 단가(식대 ${fmtWon(mealUnit)} · 간식 ${fmtWon(snackUnit)})를 저장하고 ${getMonthLabel(state.currentMonth)} ${updated}명의 비급여를 재계산했습니다.`);
       });
 
+      $('btn-open-cf-billing').addEventListener('click', openCfbModal);
+      $('btn-download-cfb-tpl').addEventListener('click', downloadCfbTemplateCsv);
+      $('btn-run-cfb-parse').addEventListener('click', runCfbParse);
+      $('cf-billing-file').addEventListener('change', e => {
+        handleCfbFileUpload(e.target.files[0]);
+        e.target.value = '';
+      });
+      $('btn-sample-cfb-paste').addEventListener('click', () => {
+        $('cfb-paste-area').value = [
+          '수급자명\t장기요양인정번호\t출석일수\t급여비용총액\t공단부담금\t법정본인부담금\t식대\t간식비\t기타비급여\t총청구액',
+          '김순자\tL2403112201\t22\t1452000\t1234200\t217800\t88000\t22000\t0\t327800',
+          '이철호\tL2308045512\t18\t1117800\t950130\t167670\t72000\t18000\t0\t257670',
+          '최옥분\tL2205198834\t20\t1381000\t1256710\t124290\t80000\t20000\t10000\t234290',
+          '정만수\tL2501009912\t19\t1108000\t1041520\t66480\t76000\t19000\t0\t161480',
+          '윤말순\tL2409023145\t16\t734000\t734000\t0\t64000\t16000\t0\t80000'
+        ].join('\n');
+        runCfbParse();
+      });
+
       $('ledger-tbody').addEventListener('change', e => {
-        const daysInp = e.target.closest('input[data-ledger-days-id]');
-        if (!daysInp) return;
-        const id = daysInp.dataset.ledgerDaysId;
         const ledger = getMonthLedger(state.currentMonth);
-        if (!ledger[id]) return;
-        const days = Math.max(0, Math.min(31, Number(daysInp.value) || 0));
-        const u = getUnitPrices();
-        ledger[id].attendDays = days;
-        ledger[id].meal = days * u.meal;
-        ledger[id].snack = days * u.snack;
-        saveState();
-        renderAll();
-        const m = state.members.find(x => x.id === id);
-        showToast(`${m ? m.name + ' 어르신 ' : ''}출석 ${days}일 기준 식대(${fmtWon(ledger[id].meal)}) · 간식비(${fmtWon(ledger[id].snack)})를 자동 계산했습니다.`);
+        const daysInp = e.target.closest('input[data-ledger-days-id]');
+        if (daysInp) {
+          const id = daysInp.dataset.ledgerDaysId;
+          if (!ledger[id]) return;
+          const days = Math.max(0, Math.min(31, Number(daysInp.value) || 0));
+          const u = getUnitPrices();
+          ledger[id].attendDays = days;
+          ledger[id].meal = days * u.meal;
+          ledger[id].snack = days * u.snack;
+          saveState();
+          renderAll();
+          const m = state.members.find(x => x.id === id);
+          showToast(`${m ? m.name + ' 어르신 ' : ''}출석 ${days}일 기준 식대(${fmtWon(ledger[id].meal)}) · 간식비(${fmtWon(ledger[id].snack)})를 자동 계산했습니다.`);
+          return;
+        }
+        const copayInp = e.target.closest('input[data-ledger-copay-id]');
+        if (copayInp) {
+          const id = copayInp.dataset.ledgerCopayId;
+          if (!ledger[id]) return;
+          const copay = Math.max(0, Number(copayInp.value) || 0);
+          ledger[id].copay = copay;
+          const m = state.members.find(x => x.id === id);
+          if (m && m.copayRate > 0) {
+            ledger[id].totalBenefit = Math.round((copay * 100) / m.copayRate / 100) * 100;
+          }
+          saveState();
+          renderAll();
+          showToast(`${m ? m.name + ' 어르신 ' : ''}법정 본인부담금(${fmtWon(copay)})을 반영했습니다.`);
+          return;
+        }
+        const paidInp = e.target.closest('input[data-ledger-paid-id]');
+        if (paidInp) {
+          const id = paidInp.dataset.ledgerPaidId;
+          if (!ledger[id]) return;
+          const paid = Math.max(0, Number(paidInp.value) || 0);
+          ledger[id].paid = paid;
+          if (paid > 0 && !ledger[id].paidDate) {
+            ledger[id].paidDate = new Date().toISOString().slice(0, 10);
+          }
+          saveState();
+          renderAll();
+          const m = state.members.find(x => x.id === id);
+          showToast(`${m ? m.name + ' 어르신 ' : ''}수납액(${fmtWon(paid)})을 반영했습니다.`);
+        }
       });
 
       $('ledger-tbody').addEventListener('click', e => {
@@ -4662,13 +5056,10 @@
         if (editingNl) triggerPrintHtml(buildNewsletterHtml(editingNl));
       });
 
-      // Inline Quick Member Form (Tab 2)
+      // Inline Quick Member Form (Tab 3)
       $('form-quick-member').addEventListener('submit', e => {
         e.preventDefault();
         const rate = Number($('qm-rate').value) || 0;
-        const copay = Number($('qm-copay').value) || 0;
-        const meal = Number($('qm-meal').value) || 0;
-        const estTotalBenefit = rate > 0 ? Math.round((copay * 100) / rate / 100) * 100 : copay;
         const g1Name = $('qm-g1-name').value.trim();
         const newMember = {
           id: 'm' + Date.now(),
@@ -4681,9 +5072,9 @@
           copayRate: rate,
           serviceType: '주야간보호',
           address: '',
-          defTotal: estTotalBenefit,
-          defCopay: copay,
-          defMeal: meal,
+          defTotal: 0,
+          defCopay: 0,
+          defMeal: 0,
           defOther: 0,
           g1Name,
           g1Rel: $('qm-g1-rel').value,
@@ -4697,12 +5088,13 @@
           memo: $('qm-memo').value.trim()
         };
         state.members.push(newMember);
-        // Also create current month's ledger entry immediately so it appears in Tab 1
         const ledger = getMonthLedger(state.currentMonth);
         ledger[newMember.id] = {
-          totalBenefit: newMember.defTotal,
-          copay: newMember.defCopay,
-          meal: newMember.defMeal,
+          attendDays: 0,
+          totalBenefit: 0,
+          copay: 0,
+          meal: 0,
+          snack: 0,
           other: 0,
           carryover: 0,
           paid: 0,
@@ -4715,10 +5107,8 @@
         $('form-quick-member').reset();
         $('qm-grade').value = '3등급';
         $('qm-rate').value = '15';
-        $('qm-copay').value = '180000';
-        $('qm-meal').value = '80000';
         renderAll();
-        showToast(`${newMember.name} 어르신과 보호자(${g1Name}) 정보를 등록하고 ${getMonthLabel(state.currentMonth)} 수납대장에 반영했습니다.`);
+        showToast(`${newMember.name} 어르신과 보호자(${g1Name}) 정보를 등록했습니다. 월별 청구액은 [2. 본인부담금 수납대장]에서 바로 입력하거나 케어포 청구서로 일괄 올리세요.`);
       });
 
       // Settings & Backup events (Modal + Tab 5 Inline)

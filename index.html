@@ -567,9 +567,14 @@
             <h2 class="text-sm font-bold">수급자 · 보호자 바로 입력 (케어포 기본항목)</h2>
             <p class="text-xs text-[var(--muted-foreground)] mt-0.5">아래 입력란에 바로 적고 등록하면 수납대장·명세서·영수증에 즉시 반영됩니다.</p>
           </div>
-          <button type="button" id="btn-add-member" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
-            상세 입력창 열기 (부보호자·이메일·주소 등)
-          </button>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-open-carefor-import" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+              케어포 수급자 엑셀 일괄 올리기 (.xlsx/.xls/.csv)
+            </button>
+            <button type="button" id="btn-add-member" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+              상세 입력창 열기 (부보호자·주소 등)
+            </button>
+          </div>
         </div>
         <form id="form-quick-member" class="space-y-3">
           <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5">
@@ -1210,6 +1215,67 @@
       </div>
 
       <div id="bank-match-results" class="space-y-3"></div>
+    </div>
+  </div>
+
+  <!-- Modal 5: 케어포 수급자 · 보호자 엑셀 일괄 올리기 -->
+  <div id="modal-carefor-import" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
+        <div>
+          <h3 class="text-base font-bold">케어포 수급자 · 보호자 명단 일괄 올리기 (.xlsx / .xls / .csv)</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            케어포에서 내려받은 수급자 현황 엑셀 파일을 그대로 선택하거나, 엑셀 표를 복사(Ctrl+A → Ctrl+C)해 붙여넣으면 모든 어르신·보호자가 한 번에 등록됩니다.
+          </p>
+        </div>
+        <button type="button" data-close-modal="modal-carefor-import" class="text-xs px-2.5 py-1 rounded border border-[var(--border)] shrink-0">닫기</button>
+      </div>
+
+      <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+              케어포 엑셀/CSV 파일 선택
+              <input type="file" id="carefor-file-input" accept=".xlsx,.xls,.csv,.txt" class="hidden" />
+            </label>
+            <span id="cf-file-name" class="text-xs text-[var(--muted-foreground)]">선택된 파일 없음 (.xlsx, .xls, .csv 지원)</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5">
+            <button type="button" id="btn-download-carefor-tpl" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--card)] hover:bg-[var(--secondary)]">
+              표준 양식(CSV) 받기
+            </button>
+            <button type="button" id="btn-sample-carefor-paste" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+              케어포 예시 불러오기
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-4 text-xs pt-1">
+          <div class="inline-flex items-center gap-2">
+            <span class="text-[var(--muted-foreground)]">등록 방식:</span>
+            <select id="cf-import-mode" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+              <option value="replace">기존 샘플/명단 모두 비우고 새로 등록 (처음 실제 명단 올릴 때 추천)</option>
+              <option value="merge">기존 명단 유지 + 같은 인정번호/성명은 업데이트, 신규만 추가</option>
+            </select>
+          </div>
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="cf-auto-ledger" checked class="accent-[var(--primary)]" />
+            <span id="cf-auto-ledger-label">현재 선택월 수납대장에도 자동 생성</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="carefor-paste-area" class="text-xs font-semibold text-[var(--muted-foreground)]">또는 케어포 엑셀에서 표를 복사해 바로 붙여넣기 (제목 줄 포함)</label>
+          <button type="button" id="btn-run-carefor-parse" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+            붙여넣은 명단 분석
+          </button>
+        </div>
+        <textarea id="carefor-paste-area" rows="4" placeholder="케어포 수급자 명단 엑셀을 열어서 제목 줄부터 전체 복사(Ctrl+C) → 여기에 붙여넣기(Ctrl+V) 하세요. (주민번호 열이 있어도 생년월일·성별만 추출하며 뒷자리는 저장하지 않습니다.)" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></textarea>
+      </div>
+
+      <div id="carefor-preview-results" class="space-y-3"></div>
     </div>
   </div>
 
@@ -2492,7 +2558,385 @@
       }
 
       // =========================================================================
-      // TAB 2: Members & Guardians (Carefor Style)
+      // 케어포 수급자 · 보호자 엑셀 일괄 올리기 파서 (.xlsx / .xls / .csv / 붙여넣기)
+      // =========================================================================
+      let careforParsedRows = [];
+      let careforMatchedCols = [];
+
+      const DEFAULT_TOTAL_BY_GRADE = {
+        '1등급': 1580000,
+        '2등급': 1450000,
+        '3등급': 1320000,
+        '4등급': 1180000,
+        '5등급': 1050000,
+        '인지지원등급': 780000
+      };
+
+      function normalizeCareforBirthAndGender(rawBirth, rawGender) {
+        let birth = '';
+        let gender = '';
+        const gStr = String(rawGender ?? '').trim();
+        if (/^(남|남자|m|male)/i.test(gStr)) gender = '남';
+        else if (/^(여|여자|f|female)/i.test(gStr)) gender = '여';
+
+        const s = String(rawBirth ?? '').trim();
+        if (typeof rawBirth === 'number' && rawBirth > 10000 && rawBirth < 80000) {
+          birth = normalizeKbDate(rawBirth);
+        } else {
+          // 1) YYYY-MM-DD / YYYY.MM.DD / YYYYMMDD
+          const mFull = s.match(/((?:19|20)\d{2})[-./년\s]*(\d{1,2})[-./월\s]*(\d{1,2})/);
+          if (mFull) {
+            birth = `${mFull[1]}-${mFull[2].padStart(2, '0')}-${mFull[3].padStart(2, '0')}`;
+          } else {
+            // 2) Korean Resident ID (e.g. 390415-2****** or 390415-2) — extract birth & gender ONLY, never store back digits
+            const mRrn = s.match(/^(\d{2})(\d{2})(\d{2})(?:[-\s]*([1-4]))?/);
+            if (mRrn) {
+              const yy = Number(mRrn[1]);
+              const flag = mRrn[4] || '';
+              const century = (flag === '3' || flag === '4') ? 2000 : (yy <= 26 && !flag ? 2000 : 1900);
+              birth = `${century + yy}-${mRrn[2]}-${mRrn[3]}`;
+              if (!gender && flag) {
+                gender = (flag === '1' || flag === '3') ? '남' : '여';
+              }
+            }
+          }
+        }
+        return { birth, gender: gender || '여' };
+      }
+
+      function normalizeCareforGrade(raw) {
+        const s = String(raw ?? '').replace(/\s+/g, '');
+        if (/인지/.test(s)) return '인지지원등급';
+        const m = s.match(/([1-5])/);
+        if (m) return `${m[1]}등급`;
+        return '3등급';
+      }
+
+      function normalizeCareforCopayRate(raw) {
+        const s = String(raw ?? '').replace(/\s+/g, '');
+        if (!s) return 15;
+        if (/기초|의료급여|면제|무료|(?:^|[^0-9])0(?:%|$)/.test(s) || s === '0') return 0;
+        if (/60%|감경\(?60|감경\(?6%?\)|(?:^|[^0-9])6(?:\.0)?(?:%|$)/.test(s)) return 6;
+        if (/40%|감경\(?40|감경\(?9%?\)|(?:^|[^0-9])9(?:\.0)?(?:%|$)/.test(s)) return 9;
+        if (/15%|일반/.test(s) || s === '15') return 15;
+        const m = s.match(/(\d+(?:\.\d+)?)/);
+        if (m) {
+          const n = Number(m[1]);
+          if (n === 0 || n === 6 || n === 9 || n === 15) return n;
+          if (n === 40) return 9;
+          if (n === 60) return 6;
+        }
+        return 15;
+      }
+
+      function normalizeCareforStatus(raw) {
+        const s = String(raw ?? '').replace(/\s+/g, '');
+        if (/퇴소|종료|해지|사망|계약종료/.test(s)) return '퇴소';
+        if (/입원|휴지|중단|보류|휴원/.test(s)) return '입원/휴지';
+        return '이용중';
+      }
+
+      function normalizeCareforService(raw) {
+        const s = String(raw ?? '').replace(/\s+/g, '');
+        if (/방문요양/.test(s)) return '방문요양';
+        if (/방문목욕/.test(s)) return '방문목욕';
+        if (/단기/.test(s)) return '단기보호';
+        return '주야간보호';
+      }
+
+      function parseCareforMatrix(matrix) {
+        if (!Array.isArray(matrix) || matrix.length === 0) return { rows: [], matchedCols: [] };
+
+        let headerIdx = -1;
+        const cols = {
+          name: -1, birth: -1, gender: -1, cert: -1, grade: -1, rate: -1,
+          status: -1, service: -1, address: -1,
+          g1Name: -1, g1Rel: -1, g1Phone: -1, g1Email: -1,
+          g2Name: -1, g2Rel: -1, g2Phone: -1,
+          delivery: -1, payer: -1, memo: -1,
+          totalBenefit: -1, copay: -1, meal: -1, attendDays: -1
+        };
+        const colLabels = [];
+
+        for (let r = 0; r < Math.min(matrix.length, 20); r++) {
+          const row = matrix[r].map(c => String(c ?? '').replace(/\s+/g, ''));
+          const nameIdx = row.findIndex(c => /^(수급자명|수급자|어르신명|어르신|이용자명|이용자|대상자명|성명|이름)$/.test(c));
+          const hasSupporting = row.some(c => /(인정번호|등급|보호자|생년월일|주민|연락처|휴대폰|부담률|감경|구분)/.test(c));
+          if (nameIdx >= 0 && hasSupporting) {
+            headerIdx = r;
+            cols.name = nameIdx;
+            row.forEach((c, idx) => {
+              if (!c || idx === nameIdx) return;
+              if (cols.cert < 0 && /(인정번호|장기요양번호|요양번호)/.test(c)) { cols.cert = idx; colLabels.push('인정번호'); }
+              else if (cols.grade < 0 && /(장기요양등급|요양등급|인정등급|^등급$)/.test(c)) { cols.grade = idx; colLabels.push('등급'); }
+              else if (cols.rate < 0 && /(본인부담률|본인부담율|부담률|감경|수급유형|대상구분|자격구분|본인부담구분)/.test(c)) { cols.rate = idx; colLabels.push('본인부담률'); }
+              else if (cols.birth < 0 && /(생년월일|주민등록번호|주민번호|생년)/.test(c)) { cols.birth = idx; colLabels.push('생년월일'); }
+              else if (cols.gender < 0 && /^성별$/.test(c)) { cols.gender = idx; colLabels.push('성별'); }
+              else if (cols.status < 0 && /(이용상태|계약상태|현황|입퇴소|^상태$)/.test(c)) { cols.status = idx; colLabels.push('이용상태'); }
+              else if (cols.service < 0 && /(급여유형|서비스유형|이용유형|급여종류)/.test(c)) { cols.service = idx; colLabels.push('급여유형'); }
+              else if (cols.address < 0 && /(수급자주소|거주지|현주소|^주소$)/.test(c)) { cols.address = idx; colLabels.push('주소'); }
+              else if (cols.g2Name < 0 && /(부보호자명|부보호자|보호자2명|보호자2|비상연락인)/.test(c)) { cols.g2Name = idx; colLabels.push('부보호자'); }
+              else if (cols.g2Phone < 0 && /(부보호자연락처|부보호자전화|보호자2연락처|비상연락처|비상전화)/.test(c)) { cols.g2Phone = idx; colLabels.push('부보호자연락처'); }
+              else if (cols.g2Rel < 0 && /(부보호자관계|보호자2관계)/.test(c)) { cols.g2Rel = idx; }
+              else if (cols.g1Name < 0 && /(주보호자명|주보호자|보호자명|보호자성명|^보호자$|법정대리인|대리인)/.test(c)) { cols.g1Name = idx; colLabels.push('주보호자'); }
+              else if (cols.g1Rel < 0 && /(보호자관계|수급자와의관계|가족관계|^관계$)/.test(c)) { cols.g1Rel = idx; colLabels.push('관계'); }
+              else if (cols.g1Phone < 0 && /(보호자연락처|보호자휴대폰|보호자휴대전화|보호자전화|휴대전화|휴대폰|핸드폰|연락처|전화번호)/.test(c)) { cols.g1Phone = idx; colLabels.push('보호자연락처'); }
+              else if (cols.g1Email < 0 && /(이메일|e-mail|email)/i.test(c)) { cols.g1Email = idx; colLabels.push('이메일'); }
+              else if (cols.delivery < 0 && /(수령방식|발송방식|명세서수령)/.test(c)) { cols.delivery = idx; }
+              else if (cols.payer < 0 && /(입금자명|입금자|예금주)/.test(c)) { cols.payer = idx; }
+              else if (cols.totalBenefit < 0 && /(급여비용총액|총급여비용|급여총액)/.test(c)) { cols.totalBenefit = idx; colLabels.push('급여총액'); }
+              else if (cols.copay < 0 && /(법정본인부담|본인부담금|급여본인부담)/.test(c)) { cols.copay = idx; colLabels.push('본인부담금'); }
+              else if (cols.meal < 0 && /(식대|식사재료비|식비)/.test(c)) { cols.meal = idx; colLabels.push('식대'); }
+              else if (cols.attendDays < 0 && /(출석일수|이용일수|출석일|이용일)/.test(c)) { cols.attendDays = idx; colLabels.push('출석일수'); }
+              else if (cols.memo < 0 && /(비고|메모|특이사항|참고)/.test(c)) { cols.memo = idx; colLabels.push('메모'); }
+            });
+            break;
+          }
+        }
+
+        if (headerIdx < 0) return { rows: [], matchedCols: [] };
+
+        const u = getUnitPrices();
+        const rows = [];
+        for (let r = headerIdx + 1; r < matrix.length; r++) {
+          const row = matrix[r];
+          if (!row || row.length === 0) continue;
+          const name = String(row[cols.name] ?? '').trim();
+          if (!name || /^(합계|총계|소계|인원|수급자명|성명)$/.test(name)) continue;
+
+          const { birth, gender } = normalizeCareforBirthAndGender(
+            cols.birth >= 0 ? row[cols.birth] : '',
+            cols.gender >= 0 ? row[cols.gender] : ''
+          );
+          const grade = cols.grade >= 0 ? normalizeCareforGrade(row[cols.grade]) : '3등급';
+          const copayRate = cols.rate >= 0 ? normalizeCareforCopayRate(row[cols.rate]) : 15;
+          const certNo = cols.cert >= 0 ? String(row[cols.cert] ?? '').trim() : '';
+          const status = cols.status >= 0 ? normalizeCareforStatus(row[cols.status]) : '이용중';
+          const serviceType = cols.service >= 0 ? normalizeCareforService(row[cols.service]) : '주야간보호';
+          const address = cols.address >= 0 ? String(row[cols.address] ?? '').trim() : '';
+          const g1Name = cols.g1Name >= 0 ? String(row[cols.g1Name] ?? '').trim() : '';
+          const g1Rel = cols.g1Rel >= 0 ? (String(row[cols.g1Rel] ?? '').trim() || '자녀') : '자녀';
+          const g1Phone = cols.g1Phone >= 0 ? String(row[cols.g1Phone] ?? '').trim() : '';
+          const g1Email = cols.g1Email >= 0 ? String(row[cols.g1Email] ?? '').trim() : '';
+          const g2Name = cols.g2Name >= 0 ? String(row[cols.g2Name] ?? '').trim() : '';
+          const g2Rel = cols.g2Rel >= 0 ? String(row[cols.g2Rel] ?? '').trim() : '';
+          const g2Phone = cols.g2Phone >= 0 ? String(row[cols.g2Phone] ?? '').trim() : '';
+          const delivery = cols.delivery >= 0 ? (String(row[cols.delivery] ?? '').trim() || '카카오톡/문자') : '카카오톡/문자';
+          const payerAlias = cols.payer >= 0 ? String(row[cols.payer] ?? '').trim() : (g1Name || name);
+          const memo = cols.memo >= 0 ? String(row[cols.memo] ?? '').trim() : '';
+
+          const rawTotal = cols.totalBenefit >= 0 ? parseKbAmount(row[cols.totalBenefit]) : 0;
+          const rawCopay = cols.copay >= 0 ? parseKbAmount(row[cols.copay]) : 0;
+          const rawMeal = cols.meal >= 0 ? parseKbAmount(row[cols.meal]) : 0;
+          const rawDays = cols.attendDays >= 0 ? Math.min(31, parseKbAmount(row[cols.attendDays])) : 0;
+
+          const defTotal = rawTotal > 0 ? rawTotal : (DEFAULT_TOTAL_BY_GRADE[grade] || 1200000);
+          const defCopay = rawCopay > 0 ? rawCopay : Math.round((defTotal * copayRate) / 100 / 10) * 10;
+          const defAttendDays = rawDays > 0 ? rawDays : (rawMeal > 0 && u.meal > 0 ? Math.round(rawMeal / u.meal) : 20);
+          const defMeal = rawMeal > 0 ? rawMeal : defAttendDays * u.meal;
+
+          rows.push({
+            name, birth, gender, status, certNo, grade, copayRate, serviceType, address,
+            defTotal, defCopay, defMeal, defOther: 0, defAttendDays,
+            g1Name, g1Rel, g1Phone, g1Email, delivery, payerAlias,
+            g2Name, g2Rel, g2Phone, memo
+          });
+        }
+        return { rows, matchedCols: ['수급자명', ...colLabels] };
+      }
+
+      function renderCareforPreview() {
+        const container = $('carefor-preview-results');
+        if (careforParsedRows.length === 0) {
+          container.innerHTML = '<div class="text-xs text-[var(--error)]">수급자 명단을 인식하지 못했습니다. 엑셀에 "수급자명(또는 성명)"과 "등급/인정번호/보호자/연락처" 같은 제목 줄이 포함되어 있는지 확인해 주세요.</div>';
+          return;
+        }
+        const activeCnt = careforParsedRows.filter(x => x.status === '이용중').length;
+        container.innerHTML = `
+          <div class="border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="bg-[var(--background)] px-3.5 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-1 text-xs">
+                <div class="font-bold">인식 완료: 총 ${careforParsedRows.length}명 (이용중 ${activeCnt}명)</div>
+                <div class="text-[var(--muted-foreground)]">자동 인식된 열: ${escapeHtml(careforMatchedCols.join(', '))}</div>
+              </div>
+              <button type="button" id="btn-apply-carefor-import" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 shrink-0">
+                ${careforParsedRows.length}명 수급자 · 보호자 일괄 등록
+              </button>
+            </div>
+            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+              <table class="w-full text-xs text-left border-collapse min-w-[740px]">
+                <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)] sticky top-0">
+                  <tr>
+                    <th class="px-2.5 py-2 font-semibold">No</th>
+                    <th class="px-2.5 py-2 font-semibold">수급자 (생년월일)</th>
+                    <th class="px-2.5 py-2 font-semibold">인정번호</th>
+                    <th class="px-2.5 py-2 font-semibold">등급 / 부담률</th>
+                    <th class="px-2.5 py-2 font-semibold">주 보호자 (관계)</th>
+                    <th class="px-2.5 py-2 font-semibold">보호자 연락처</th>
+                    <th class="px-2.5 py-2 font-semibold text-center">상태</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${careforParsedRows.map((m, i) => `
+                    <tr>
+                      <td class="px-2.5 py-2 text-[var(--muted-foreground)]">${i + 1}</td>
+                      <td class="px-2.5 py-2"><strong>${escapeHtml(m.name)}</strong> (${escapeHtml(m.gender)}) <span class="text-[var(--muted-foreground)]">${escapeHtml(m.birth || '-')}</span></td>
+                      <td class="px-2.5 py-2 font-mono">${escapeHtml(m.certNo || '-')}</td>
+                      <td class="px-2.5 py-2">${escapeHtml(m.grade)} · ${m.copayRate}%</td>
+                      <td class="px-2.5 py-2">${escapeHtml(m.g1Name || '-')} ${m.g1Rel ? `<span class="text-[var(--muted-foreground)]">(${escapeHtml(m.g1Rel)})</span>` : ''}</td>
+                      <td class="px-2.5 py-2">${escapeHtml(m.g1Phone || '-')}</td>
+                      <td class="px-2.5 py-2 text-center">${escapeHtml(m.status)}</td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
+            </div>
+          </div>`;
+
+        const applyBtn = $('btn-apply-carefor-import');
+        if (applyBtn) {
+          applyBtn.addEventListener('click', applyCareforImport);
+        }
+      }
+
+      function applyCareforImport() {
+        if (careforParsedRows.length === 0) return;
+        const mode = $('cf-import-mode').value;
+        const autoLedger = $('cf-auto-ledger').checked;
+        const ym = state.currentMonth;
+        const u = getUnitPrices();
+
+        if (mode === 'replace') {
+          state.members = [];
+          if (autoLedger) state.ledgerByMonth[ym] = {};
+        }
+
+        const ledger = getMonthLedger(ym);
+        let added = 0, updated = 0;
+
+        careforParsedRows.forEach((row, idx) => {
+          let existing = null;
+          if (mode === 'merge') {
+            existing = state.members.find(m =>
+              (row.certNo && m.certNo && m.certNo === row.certNo) ||
+              (m.name === row.name && (!row.birth || !m.birth || m.birth === row.birth))
+            );
+          }
+
+          let targetId = '';
+          if (existing) {
+            Object.assign(existing, row, { id: existing.id });
+            targetId = existing.id;
+            updated++;
+          } else {
+            targetId = 'm' + Date.now() + '_' + idx;
+            state.members.push(Object.assign({ id: targetId }, row));
+            added++;
+          }
+
+          if (autoLedger && row.status === '이용중' && !ledger[targetId]) {
+            const days = row.defAttendDays || 20;
+            ledger[targetId] = {
+              attendDays: days,
+              totalBenefit: row.defTotal,
+              copay: row.defCopay,
+              meal: row.defMeal,
+              snack: days * u.snack,
+              other: 0,
+              carryover: 0,
+              paid: 0,
+              paidDate: '',
+              method: '계좌이체',
+              payer: row.payerAlias || row.g1Name || row.name,
+              note: row.memo || ''
+            };
+          }
+        });
+
+        saveState();
+        $('modal-carefor-import').classList.add('hidden');
+        renderAll();
+        showToast(`케어포 수급자 명단 반영 완료! (신규 ${added}명${updated > 0 ? `, 업데이트 ${updated}명` : ''}${autoLedger ? ` · ${getMonthLabel(ym)} 수납대장 생성됨` : ''})`);
+      }
+
+      function runCareforParse() {
+        const text = ($('carefor-paste-area').value || '').trim();
+        if (!text) {
+          $('carefor-preview-results').innerHTML = '<div class="text-xs text-[var(--error)]">케어포 엑셀/CSV 파일을 선택하거나 표를 붙여넣어 주세요.</div>';
+          return;
+        }
+        const res = parseCareforMatrix(parseTextToMatrix(text));
+        careforParsedRows = res.rows;
+        careforMatchedCols = res.matchedCols;
+        renderCareforPreview();
+      }
+
+      function handleCareforFileUpload(file) {
+        if (!file) return;
+        $('cf-file-name').textContent = file.name;
+        const lowerName = file.name.toLowerCase();
+
+        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+          if (typeof XLSX === 'undefined') {
+            $('carefor-preview-results').innerHTML = '<div class="text-xs text-[var(--warning)]">현재 미리보기 창에서는 .xlsx 직접 읽기가 제한됩니다. 무료 웹 주소(GitHub Pages)에서 열거나, 엑셀에서 표를 복사(Ctrl+A → Ctrl+C)해서 위 칸에 붙여넣어 주세요!</div>';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const wb = XLSX.read(new Uint8Array(ev.target.result), { type: 'array' });
+              const sheet = wb.Sheets[wb.SheetNames[0]];
+              const matrix = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '' });
+              const res = parseCareforMatrix(matrix);
+              careforParsedRows = res.rows;
+              careforMatchedCols = res.matchedCols;
+              renderCareforPreview();
+            } catch (err) {
+              $('carefor-preview-results').innerHTML = '<div class="text-xs text-[var(--error)]">엑셀 파일 읽기에 실패했습니다. 암호가 걸린 케어포 파일이라면 엑셀에서 연 뒤 표를 복사(Ctrl+C)해서 위 칸에 붙여넣어 주세요!</div>';
+            }
+          };
+          reader.readAsArrayBuffer(file);
+          return;
+        }
+
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const buf = ev.target.result;
+          let text = new TextDecoder('utf-8').decode(buf);
+          if (text.includes('\uFFFD') || !/(수급자|성명|인정번호|등급|보호자)/.test(text)) {
+            try {
+              const krText = new TextDecoder('euc-kr').decode(buf);
+              if (/(수급자|성명|인정번호|등급|보호자)/.test(krText) || !krText.includes('\uFFFD')) {
+                text = krText;
+              }
+            } catch (e) { /* keep utf-8 */ }
+          }
+          $('carefor-paste-area').value = text;
+          runCareforParse();
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function openCareforImportModal() {
+        $('cf-auto-ledger-label').textContent = `현재 선택월(${getMonthLabel(state.currentMonth)}) 수납대장에도 자동 생성`;
+        $('carefor-preview-results').innerHTML = '';
+        $('cf-file-name').textContent = '선택된 파일 없음 (.xlsx, .xls, .csv 지원)';
+        careforParsedRows = [];
+        careforMatchedCols = [];
+        $('modal-carefor-import').classList.remove('hidden');
+      }
+
+      function downloadCareforTemplateCsv() {
+        const lines = [
+          '수급자명,생년월일,성별,장기요양인정번호,등급,본인부담률,이용상태,주보호자,관계,보호자연락처,부보호자,부보호자연락처,주소,비고',
+          '김순자,1939-04-15,여,L2403112201,3등급,일반(15%),이용중,박영수,자녀(아들),010-2345-6789,박미영,010-2345-1111,경기도 파주시 문산읍 당동로 15,저염식 요청',
+          '최옥분,1937-08-22,여,L2205198834,2등급,감경(9%),이용중,최성민,자녀(아들),010-5555-8899,,,경기도 파주시 월롱면 엘지로 44,송영시 명세서 전달'
+        ];
+        downloadFile('케어포_수급자_일괄등록_표준양식.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;');
+        showToast('케어포 수급자 일괄등록 표준 양식(CSV)을 저장했습니다.');
+      }
+
+      // =========================================================================
+      // TAB 3: Members & Guardians (Carefor Style)
       // =========================================================================
       function renderMembers() {
         const q = ($('member-search').value || '').trim().toLowerCase();
@@ -3979,11 +4423,27 @@
       });
       $('btn-run-bank-match').addEventListener('click', runBankMatch);
 
-      // Members events
+      // Members & Carefor Bulk Import events
       $('member-search').addEventListener('input', renderMembers);
       $('member-status-filter').addEventListener('change', renderMembers);
       $('btn-add-member').addEventListener('click', () => openMemberModal(null));
       $('btn-export-members-csv').addEventListener('click', exportMembersCsv);
+      $('btn-open-carefor-import').addEventListener('click', openCareforImportModal);
+      $('btn-download-carefor-tpl').addEventListener('click', downloadCareforTemplateCsv);
+      $('btn-run-carefor-parse').addEventListener('click', runCareforParse);
+      $('carefor-file-input').addEventListener('change', e => {
+        handleCareforFileUpload(e.target.files[0]);
+        e.target.value = '';
+      });
+      $('btn-sample-carefor-paste').addEventListener('click', () => {
+        $('carefor-paste-area').value = [
+          '수급자명\t주민번호\t장기요양인정번호\t등급\t본인부담구분\t이용상태\t보호자명\t관계\t보호자연락처\t주소\t비고',
+          '김영희\t400512-2******\tL2401122334\t3등급\t일반(15%)\t이용중\t김민철\t자녀(아들)\t010-1234-5678\t경기도 파주시 문산읍 문향로 10\t자동이체',
+          '박철수\t381103-1******\tL2309988776\t4등급\t감경(40%)\t이용중\t박지영\t자녀(딸)\t010-9876-5432\t경기도 파주시 문산읍 방촌로 55\t혈압약 점심 복용',
+          '이말자\t360220-2******\tL2204455667\t2등급\t기초수급\t이용중\t이준호\t자녀(아들)\t010-5544-3322\t경기도 파주시 파주읍 연풍로 22\t송영시 명세서 전달'
+        ].join('\n');
+        runCareforParse();
+      });
 
       $('members-tbody').addEventListener('click', e => {
         const editBtn = e.target.closest('button[data-member-edit]');

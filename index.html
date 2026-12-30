@@ -6,6 +6,7 @@
   <title>센터 통합 관리 — 본인부담금 수납대장 · 명세서 · 영수증 · 소식지</title>
   <meta name="description" content="설치 없이 브라우저에서 바로 사용하는 장기요양센터 이용자·보호자 관리, 본인부담금 수납대장, 명세서·영수증 A4 출력, 월초·연말·연초 소식지 제작 프로그램" />
   <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --background: #f1f5f9;
@@ -182,10 +183,13 @@
             <p class="text-xs text-[var(--muted-foreground)] mt-0.5">수입·지출 및 본인부담금 수납대장 입력 시 모든 합계와 실질 수지가 실시간 계산됩니다.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btn-fin-open-kb" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+              국민은행 입출금 올리기 (.xlsx/.xls/.csv)
+            </button>
             <button type="button" id="btn-export-finance-csv" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
               월간 결산 엑셀(CSV) 저장
             </button>
-            <button type="button" id="btn-print-finance" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90">
+            <button type="button" id="btn-print-finance" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
               월간 결산서 A4 인쇄
             </button>
           </div>
@@ -491,7 +495,7 @@
               당월 청구 일괄생성
             </button>
             <button type="button" id="btn-open-bank-match" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
-              입금내역 자동대조
+              국민은행 입출금 올리기
             </button>
             <button type="button" id="btn-export-ledger-csv" class="px-3 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:bg-[var(--secondary)]">
               엑셀(CSV) 저장
@@ -1154,25 +1158,58 @@
     </div>
   </div>
 
-  <!-- Modal 3: Bank Deposit CSV / Paste Auto-Match -->
+  <!-- Modal 3: KB국민은행 입출금 통장 내역 자동 분류기 -->
   <div id="modal-bank-match" class="no-print hidden fixed inset-0 z-50 modal-backdrop flex items-center justify-center p-3">
-    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+    <div class="bg-[var(--card)] border border-[var(--border)] rounded-xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-5 space-y-4">
       <div class="flex items-center justify-between border-b border-[var(--border)] pb-3">
-        <h3 class="text-base font-bold">은행 입금내역 자동 대조</h3>
-        <button type="button" data-close-modal="modal-bank-match" class="text-xs px-2 py-1 rounded border border-[var(--border)]">닫기</button>
+        <div>
+          <h3 class="text-base font-bold">KB국민은행 입출금 통장 내역 올리기 (수입 · 지출 · 수납 자동분류)</h3>
+          <p class="text-xs text-[var(--muted-foreground)] mt-0.5">
+            KB국민은행(개인·기업뱅킹)에서 내려받은 <strong>엑셀(.xlsx / .xls) 또는 CSV 파일</strong>을 그대로 올리거나, 엑셀 거래내역을 통째로 복사해 붙여넣으세요.
+          </p>
+        </div>
+        <button type="button" data-close-modal="modal-bank-match" class="text-xs px-2.5 py-1 rounded border border-[var(--border)] shrink-0">닫기</button>
       </div>
-      <p class="text-xs text-[var(--muted-foreground)]">
-        은행 입금 CSV 파일을 선택하거나, 아래 칸에 <strong>날짜, 입금자명, 금액</strong> 형식으로 붙여넣으면 등록된 수급자명·보호자명·입금자 별칭과 자동 대조합니다.
-      </p>
-      <div class="flex flex-wrap items-center gap-2">
-        <input type="file" id="bank-csv-file" accept=".csv,.txt" class="text-xs" />
-        <button type="button" id="btn-sample-bank-paste" class="px-2.5 py-1 text-xs rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)]">예시 입금내역 채우기</button>
+
+      <div class="p-3 rounded-lg bg-[var(--background)] border border-[var(--border)] space-y-2.5">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <label class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+              국민은행 엑셀/CSV 파일 선택
+              <input type="file" id="bank-csv-file" accept=".xlsx,.xls,.csv,.txt" class="hidden" />
+            </label>
+            <span id="kb-file-name" class="text-xs text-[var(--muted-foreground)]">선택된 파일 없음 (.xlsx, .xls, .csv 지원)</span>
+          </div>
+          <button type="button" id="btn-sample-bank-paste" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+            국민은행 예시 내역 불러오기
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs pt-1">
+          <label class="inline-flex items-center gap-1.5 cursor-pointer">
+            <input type="checkbox" id="kb-filter-month" checked class="accent-[var(--primary)]" />
+            <span id="kb-filter-month-label">현재 선택월 내역만 불러오기</span>
+          </label>
+          <div class="inline-flex items-center gap-2">
+            <span class="text-[var(--muted-foreground)]">반영 방식:</span>
+            <select id="kb-apply-mode" class="px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]">
+              <option value="replace">이번 달 결산/수납 금액 덮어쓰기 (월 전체 통장 올릴 때 권장)</option>
+              <option value="add">기존 입력 금액에 추가로 합산하기 (중간/주간 추가 반영 시)</option>
+            </select>
+          </div>
+        </div>
       </div>
-      <textarea id="bank-paste-area" rows="5" placeholder="2026-12-10, 박영수, 285000&#10;2026-12-11, 이지현, 196500" class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)]"></textarea>
-      <div class="flex items-center gap-2">
-        <button type="button" id="btn-run-bank-match" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)]">자동 대조 실행</button>
+
+      <div class="space-y-1.5">
+        <div class="flex items-center justify-between">
+          <label for="bank-paste-area" class="text-xs font-semibold text-[var(--muted-foreground)]">또는 엑셀에서 거래내역 복사 후 바로 붙여넣기 (국민은행 원본 표 / 날짜·이름·금액 모두 가능)</label>
+          <button type="button" id="btn-run-bank-match" class="px-3.5 py-1.5 text-xs font-semibold rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] hover:opacity-90">
+            붙여넣은 내역 자동분류
+          </button>
+        </div>
+        <textarea id="bank-paste-area" rows="4" placeholder="KB국민은행 거래내역 엑셀을 Ctrl+A → Ctrl+C 해서 여기에 Ctrl+V 하거나, 위의 [파일 선택]으로 .xlsx/.xls/.csv를 올려주세요." class="w-full px-3 py-2 text-xs font-mono rounded-lg border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]"></textarea>
       </div>
-      <div id="bank-match-results" class="space-y-2"></div>
+
+      <div id="bank-match-results" class="space-y-3"></div>
     </div>
   </div>
 
@@ -1272,7 +1309,7 @@
             bizNo: '123-82-45678',
             phone: '031-952-1234',
             address: '경기도 파주시 문산읍 행복로 123, 2층',
-            bank: '농협 301-0123-4567-89',
+            bank: '국민은행 123401-04-123456',
             bankHolder: '효사랑노인주간보호센터 (매월 10일까지 납부)',
             stamp: '효사랑\n센터인',
             mealUnitPrice: 4000,
@@ -1931,140 +1968,527 @@
         showToast(`${getMonthLabel(ym)} 수납대장 엑셀(CSV) 파일을 저장했습니다.`);
       }
 
-      // Bank Auto-Match
-      let lastMatches = [];
+      // =========================================================================
+      // KB국민은행 입출금 통장 내역 파서 & 자동 분류기 (.xlsx / .xls / .csv / 붙여넣기)
+      // =========================================================================
+      let kbParsedRows = [];
 
-      function runBankMatch() {
-        const text = ($('bank-paste-area').value || '').trim();
-        const container = $('bank-match-results');
-        if (!text) {
-          container.innerHTML = '<div class="text-xs text-[var(--error)]">입금 내역을 입력하거나 CSV 파일을 선택해 주세요.</div>';
-          return;
+      function normalizeKbDate(raw) {
+        if (raw === null || raw === undefined) return '';
+        if (typeof raw === 'number' && raw > 20000 && raw < 80000) {
+          // Excel serial date
+          const d = new Date(Math.round((raw - 25569) * 86400 * 1000));
+          if (!isNaN(d.getTime())) {
+            return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
+          }
         }
-        const ledger = getMonthLedger(state.currentMonth);
-        const lines = text.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        lastMatches = [];
+        const s = String(raw).trim();
+        const m = s.match(/(\d{4})[-./년\s]+(\d{1,2})[-./월\s]+(\d{1,2})/);
+        if (m) return `${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`;
+        const m8 = s.match(/^(\d{4})(\d{2})(\d{2})/);
+        if (m8) return `${m8[1]}-${m8[2]}-${m8[3]}`;
+        return '';
+      }
 
-        lines.forEach((line, idx) => {
-          // Support comma or tab separated: date, name, amount
-          const parts = line.split(/[,\t]/).map(s => s.replace(/^"|"$/g, '').trim()).filter(Boolean);
+      function parseKbAmount(val) {
+        if (typeof val === 'number') return isFinite(val) ? Math.abs(Math.round(val)) : 0;
+        const cleaned = String(val ?? '').replace(/[^0-9.-]/g, '').trim();
+        if (!cleaned) return 0;
+        const num = Number(cleaned);
+        return isFinite(num) ? Math.abs(Math.round(num)) : 0;
+      }
+
+      function splitCsvLine(line, delim) {
+        if (delim === '\t') return line.split('\t').map(s => s.replace(/^"|"$/g, '').trim());
+        const out = [];
+        let cur = '', inQ = false;
+        for (let i = 0; i < line.length; i++) {
+          const ch = line[i];
+          if (ch === '"') {
+            if (inQ && line[i + 1] === '"') { cur += '"'; i++; }
+            else inQ = !inQ;
+          } else if (ch === ',' && !inQ) {
+            out.push(cur.trim());
+            cur = '';
+          } else {
+            cur += ch;
+          }
+        }
+        out.push(cur.trim());
+        return out;
+      }
+
+      function parseTextToMatrix(text) {
+        const lines = String(text || '').split(/\r?\n/).filter(l => l.trim().length > 0);
+        const tabScore = lines.slice(0, 15).filter(l => l.includes('\t')).length;
+        const delim = tabScore >= 2 ? '\t' : ',';
+        return lines.map(l => splitCsvLine(l, delim));
+      }
+
+      function classifyKbTransaction(tx) {
+        const fullText = `${tx.summary} ${tx.desc} ${tx.memo}`.replace(/\s+/g, ' ').trim();
+        const lower = fullText.toLowerCase();
+
+        if (tx.direction === 'in') {
+          if (/국민건강보험|건강보험공단|건보공단|장기요양|공단급여|공단부담|요양급여/.test(fullText)) {
+            return 'rev_nhis';
+          }
+          if (/보조금|지원금|장려금|지자체|파주시|시청|군청|구청|도청|복지부|처우개선/.test(fullText)) {
+            return 'rev_subsidy';
+          }
+          if (/결산이자|예금이자|이자|캐시백|환급/.test(fullText)) {
+            return 'rev_misc';
+          }
+          // Match elder name, primary/secondary guardian, or payer alias
+          const matched = state.members.find(m => {
+            const targets = [m.name, m.g1Name, m.g2Name, m.payerAlias].filter(t => t && t.trim().length >= 2);
+            return targets.some(t => {
+              const cleanT = t.trim();
+              return fullText.includes(cleanT) || (tx.desc && cleanT.includes(tx.desc.trim()) && tx.desc.trim().length >= 2);
+            });
+          });
+          if (matched) return `copay:${matched.id}`;
+          return 'unidentified';
+        }
+
+        // Withdrawal (OUT) auto-classification for Korean senior day-care centers
+        if (/급여|월급|인건비|임금|상여|수당|요양보호사|사회복지사|간호조무사|조리원|운전원|직원/.test(fullText)) {
+          return 'exp_salary';
+        }
+        if (/4대보험|사대보험|국민연금|건강보험|고용보험|산재보험|통합징수|사회보험/.test(fullText)) {
+          return 'exp_insurance';
+        }
+        if (/퇴직|퇴직연금|dc형|db형|irp/.test(lower)) {
+          return 'exp_severance';
+        }
+        if (/임차료|임대료|월세|건물관리|관리비|임대/.test(fullText)) {
+          return 'exp_rent';
+        }
+        if (/한전|한국전력|전기요금|전기세|수도|상하수도|도시가스|가스|통신|인터넷|전화요금|공과금|kt|skt|sk브로드|lg유플러스|lgu/.test(lower)) {
+          return 'exp_utilities';
+        }
+        if (/주유|칼텍스|sk에너지|s-oil|에쓰오일|오일뱅크|정비|카센터|타이어|세차|하이패스|통행료|자동차보험|삼성화재|db손해|현대해상|kb손해|메리츠|차량|리스|렌트/.test(lower)) {
+          return 'exp_vehicle';
+        }
+        if (/식자재|마트|하나로|이마트|홈플러스|롯데마트|코스트코|정육|청과|과일|베이커리|파리바게|뚜레쥬르|떡집|빵|우유|두유|간식|반찬|급식|푸드|프레시|시장|야채|식당/.test(fullText)) {
+          return 'exp_snack';
+        }
+        if (/다이소|문구|알파|오피스|교구|미술|원예|색종이|소모품|물티슈|화장지|기저귀|위생|약국|쿠팡|네이버페이|생활용품/.test(fullText)) {
+          return 'exp_program';
+        }
+        if (/카드대금|자계좌|내계좌|본인계좌/.test(fullText)) {
+          return 'ignore';
+        }
+        return 'exp_fees';
+      }
+
+      function parseKbMatrix(matrix) {
+        if (!Array.isArray(matrix) || matrix.length === 0) return [];
+
+        // 1. Detect KB Kookmin Bank header row (within first 25 rows)
+        let headerIdx = -1;
+        let colMap = { date: -1, summary: -1, desc: [], out: -1, in: -1 };
+
+        for (let r = 0; r < Math.min(matrix.length, 25); r++) {
+          const row = matrix[r].map(c => String(c ?? '').replace(/\s+/g, ''));
+          const dateIdx = row.findIndex(c => /^(거래일시|거래일자|거래일|일자|날짜)/.test(c));
+          const outIdx = row.findIndex(c => /^(출금액|출금\(원\)|찾으신금액|지급금액|출금)/.test(c));
+          const inIdx = row.findIndex(c => /^(입금액|입금\(원\)|맡기신금액|입금금액|입금)/.test(c));
+          if (dateIdx >= 0 && (outIdx >= 0 || inIdx >= 0)) {
+            headerIdx = r;
+            colMap.date = dateIdx;
+            colMap.out = outIdx;
+            colMap.in = inIdx;
+            colMap.summary = row.findIndex(c => /^(적요|거래구분|구분)/.test(c));
+            row.forEach((c, idx) => {
+              if (idx === dateIdx || idx === outIdx || idx === inIdx || idx === colMap.summary) return;
+              if (/(보낸분|받는분|기재내용|내용|내통장표시|상대계좌|예금주|송금메모|메모|거래처|의뢰인|입금자)/.test(c)) {
+                colMap.desc.push(idx);
+              }
+            });
+            break;
+          }
+        }
+
+        const results = [];
+
+        if (headerIdx >= 0) {
+          for (let r = headerIdx + 1; r < matrix.length; r++) {
+            const row = matrix[r];
+            if (!row || row.length === 0) continue;
+            const joined = row.join(' ');
+            if (/합계|총계|소계|조회건수|출금총액|입금총액/.test(joined)) continue;
+
+            const date = normalizeKbDate(row[colMap.date]);
+            if (!date) continue;
+
+            const outAmt = colMap.out >= 0 ? parseKbAmount(row[colMap.out]) : 0;
+            const inAmt = colMap.in >= 0 ? parseKbAmount(row[colMap.in]) : 0;
+            if (outAmt === 0 && inAmt === 0) continue;
+
+            const summary = colMap.summary >= 0 ? String(row[colMap.summary] ?? '').trim() : '';
+            const descParts = colMap.desc.map(idx => String(row[idx] ?? '').trim()).filter(Boolean);
+            const desc = descParts[0] || summary || '내역없음';
+            const memo = descParts.slice(1).join(' / ');
+
+            if (inAmt > 0) {
+              const tx = { id: 'kb_' + r + '_in', date, direction: 'in', amount: inAmt, summary, desc, memo };
+              tx.category = classifyKbTransaction(tx);
+              results.push(tx);
+            }
+            if (outAmt > 0) {
+              const tx = { id: 'kb_' + r + '_out', date, direction: 'out', amount: outAmt, summary, desc, memo };
+              tx.category = classifyKbTransaction(tx);
+              results.push(tx);
+            }
+          }
+          return results;
+        }
+
+        // 2. Fallback: simple 3-column deposit format (date, name, amount)
+        matrix.forEach((row, r) => {
+          const parts = row.map(s => String(s ?? '').trim()).filter(Boolean);
           if (parts.length < 2) return;
-          // Find amount (largest numeric token >= 1000) and date and name
-          let dateStr = '';
+          let date = '';
           let amount = 0;
-          let nameTokens = [];
+          const tokens = [];
           parts.forEach(p => {
-            if (/^\d{4}[-./]\d{1,2}[-./]\d{1,2}$/.test(p)) {
-              dateStr = p.replace(/[./]/g, '-');
-              const [y, mo, da] = dateStr.split('-');
-              dateStr = `${y}-${mo.padStart(2, '0')}-${da.padStart(2, '0')}`;
+            const d = normalizeKbDate(p);
+            if (!date && d) {
+              date = d;
             } else {
               const num = Number(p.replace(/[^0-9-]/g, ''));
-              if (!isNaN(num) && num >= 100 && /^\s*[0-9,]+원?\s*$/.test(p)) {
+              if (!isNaN(num) && Math.abs(num) >= 100 && /^\s*-?[0-9,]+원?\s*$/.test(p)) {
                 amount = num;
               } else if (!/^(입금|출금|이체|계좌이체|날짜|일자|입금자|금액)$/.test(p)) {
-                nameTokens.push(p);
+                tokens.push(p);
               }
             }
           });
-          if (!amount || nameTokens.length === 0) return;
-          const depositor = nameTokens.join(' ');
-          const matched = state.members.find(m => {
-            const targets = [m.name, m.g1Name, m.g2Name, m.payerAlias].filter(Boolean);
-            return targets.some(t => depositor.includes(t) || t.includes(depositor));
-          });
-          lastMatches.push({
-            idx,
-            date: dateStr || new Date().toISOString().slice(0, 10),
-            depositor,
-            amount,
-            member: matched || null,
-            hasLedger: matched ? Boolean(ledger[matched.id]) : false
-          });
+          if (!amount || tokens.length === 0) return;
+          const direction = amount < 0 ? 'out' : 'in';
+          const tx = {
+            id: 'kb_fb_' + r,
+            date: date || new Date().toISOString().slice(0, 10),
+            direction,
+            amount: Math.abs(amount),
+            summary: direction === 'in' ? '입금' : '출금',
+            desc: tokens.join(' '),
+            memo: ''
+          };
+          tx.category = classifyKbTransaction(tx);
+          results.push(tx);
         });
+        return results;
+      }
 
-        if (lastMatches.length === 0) {
-          container.innerHTML = '<div class="text-xs text-[var(--error)]">인식된 입금 행이 없습니다. "2026-12-10, 입금자명, 금액" 형식으로 확인해 주세요.</div>';
+      function buildKbCategoryOptions(tx) {
+        if (tx.direction === 'in') {
+          const memberOpts = state.members.map(m =>
+            `<option value="copay:${m.id}" ${tx.category === 'copay:' + m.id ? 'selected' : ''}>수납: ${escapeHtml(m.name)} 어르신 본인부담금</option>`
+          ).join('');
+          return `
+            <optgroup label="어르신 본인부담금 수납">
+              ${memberOpts}
+              <option value="unidentified" ${tx.category === 'unidentified' ? 'selected' : ''}>미확인: 5번 입금확인 불가 목록</option>
+            </optgroup>
+            <optgroup label="센터 수입 항목">
+              <option value="rev_nhis" ${tx.category === 'rev_nhis' ? 'selected' : ''}>수입: 공단부담금</option>
+              <option value="rev_subsidy" ${tx.category === 'rev_subsidy' ? 'selected' : ''}>수입: 기타 보조금/지원금</option>
+              <option value="rev_misc" ${tx.category === 'rev_misc' ? 'selected' : ''}>수입: 이자 및 잡수입</option>
+            </optgroup>
+            <option value="ignore" ${tx.category === 'ignore' ? 'selected' : ''}>제외 (반영 안 함)</option>`;
+        }
+        return `
+          <optgroup label="인건비 지출">
+            <option value="exp_salary" ${tx.category === 'exp_salary' ? 'selected' : ''}>인건비: 급여</option>
+            <option value="exp_insurance" ${tx.category === 'exp_insurance' ? 'selected' : ''}>인건비: 4대보험</option>
+            <option value="exp_severance" ${tx.category === 'exp_severance' ? 'selected' : ''}>인건비: 퇴직금</option>
+          </optgroup>
+          <optgroup label="운영비 지출">
+            <option value="exp_rent" ${tx.category === 'exp_rent' ? 'selected' : ''}>운영비: 임차료</option>
+            <option value="exp_utilities" ${tx.category === 'exp_utilities' ? 'selected' : ''}>운영비: 공과금</option>
+            <option value="exp_vehicle" ${tx.category === 'exp_vehicle' ? 'selected' : ''}>운영비: 차량유지 및 보험</option>
+            <option value="exp_snack" ${tx.category === 'exp_snack' ? 'selected' : ''}>운영비: 어르신 간식비</option>
+            <option value="exp_program" ${tx.category === 'exp_program' ? 'selected' : ''}>운영비: 프로그램 소모품</option>
+            <option value="exp_fees" ${tx.category === 'exp_fees' ? 'selected' : ''}>운영비: 수수료 및 기타 잡비</option>
+          </optgroup>
+          <option value="ignore" ${tx.category === 'ignore' ? 'selected' : ''}>제외 (내부이체·반영 안 함)</option>`;
+      }
+
+      function computeKbPreviewSummary(rows) {
+        let revNhis = 0, revSubsidy = 0, revMisc = 0, copaySum = 0, copayCnt = 0, unidSum = 0, unidCnt = 0, expSum = 0, expCnt = 0, ignored = 0;
+        rows.forEach(tx => {
+          if (tx.category === 'ignore') { ignored++; return; }
+          if (tx.category === 'rev_nhis') revNhis += tx.amount;
+          else if (tx.category === 'rev_subsidy') revSubsidy += tx.amount;
+          else if (tx.category === 'rev_misc') revMisc += tx.amount;
+          else if (tx.category === 'unidentified') { unidSum += tx.amount; unidCnt++; }
+          else if (tx.category.startsWith('copay:')) { copaySum += tx.amount; copayCnt++; }
+          else if (tx.category.startsWith('exp_')) { expSum += tx.amount; expCnt++; }
+        });
+        return { revNhis, revSubsidy, revMisc, copaySum, copayCnt, unidSum, unidCnt, expSum, expCnt, ignored };
+      }
+
+      function renderKbResults() {
+        const container = $('bank-match-results');
+        const filterMonth = $('kb-filter-month').checked;
+        const ym = state.currentMonth;
+        const activeRows = filterMonth ? kbParsedRows.filter(tx => tx.date.startsWith(ym)) : kbParsedRows;
+
+        if (kbParsedRows.length === 0) {
+          container.innerHTML = '<div class="text-xs text-[var(--error)]">인식된 거래내역이 없습니다. KB국민은행 거래내역 엑셀(.xlsx/.xls/.csv)을 선택하거나 표를 복사해 붙여넣어 주세요.</div>';
+          return;
+        }
+        if (activeRows.length === 0) {
+          container.innerHTML = `<div class="text-xs text-[var(--warning)]">전체 ${kbParsedRows.length}건이 읽혔으나 ${getMonthLabel(ym)}에 해당하는 내역이 없습니다. 상단 월을 변경하거나 "현재 선택월 내역만 불러오기" 체크를 해제해 확인해 주세요.</div>`;
           return;
         }
 
-        const matchedCnt = lastMatches.filter(x => x.member).length;
-        const unmatchedCnt = lastMatches.length - matchedCnt;
+        const sum = computeKbPreviewSummary(activeRows);
         container.innerHTML = `
-          <div class="border border-[var(--border)] rounded-lg overflow-hidden">
-            <div class="bg-[var(--background)] px-3 py-2 text-xs font-semibold flex flex-wrap items-center justify-between gap-2">
-              <span>대조 결과: 총 ${lastMatches.length}건 (매칭 ${matchedCnt}건 / 미확인 ${unmatchedCnt}건)</span>
-              <div class="flex flex-wrap gap-1.5">
-                ${matchedCnt > 0 ? '<button type="button" id="btn-apply-bank-matches" class="px-3 py-1 rounded bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-semibold">매칭 내역 수납대장 반영</button>' : ''}
-                ${unmatchedCnt > 0 ? '<button type="button" id="btn-send-unmatched-unid" class="px-3 py-1 rounded border border-[var(--border)] bg-[var(--secondary)] text-[var(--secondary-foreground)] text-xs font-semibold">미확인 입금 목록(5번)에 추가</button>' : ''}
+          <div class="border border-[var(--border)] rounded-xl overflow-hidden">
+            <div class="bg-[var(--background)] px-3.5 py-3 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div class="space-y-1 text-xs">
+                <div class="font-bold">국민은행 자동 분류 결과: 총 ${activeRows.length}건 (제외 ${sum.ignored}건)</div>
+                <div class="flex flex-wrap gap-x-3 gap-y-1 text-[var(--muted-foreground)] tabular-nums">
+                  <span>공단부담금 <strong class="text-[var(--foreground)]">${fmtWon(sum.revNhis)}</strong></span>
+                  <span>어르신 수납 <strong class="text-[var(--success)]">${sum.copayCnt}건 (${fmtWon(sum.copaySum)})</strong></span>
+                  <span>보조금·잡수입 <strong class="text-[var(--foreground)]">${fmtWon(sum.revSubsidy + sum.revMisc)}</strong></span>
+                  <span>미확인 입금 <strong class="text-[var(--warning)]">${sum.unidCnt}건 (${fmtWon(sum.unidSum)})</strong></span>
+                  <span>총 지출 <strong class="text-[var(--error)]">${sum.expCnt}건 (${fmtWon(sum.expSum)})</strong></span>
+                </div>
               </div>
+              <button type="button" id="btn-apply-kb-all" class="px-4 py-2 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] text-xs font-bold hover:opacity-90 shrink-0">
+                ${getMonthLabel(ym)} 결산 · 수납대장에 일괄 반영
+              </button>
             </div>
-            <div class="divide-y divide-[var(--border)] text-xs">
-              ${lastMatches.map(item => `
-                <div class="px-3 py-2 flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span class="font-mono text-[var(--muted-foreground)]">${escapeHtml(item.date)}</span>
-                    <strong class="ml-2">${escapeHtml(item.depositor)}</strong>
-                    <span class="ml-2 font-semibold tabular-nums">${fmtWon(item.amount)}</span>
-                  </div>
-                  <div>
-                    ${item.member
-                      ? `<span class="text-[var(--success)] font-semibold">→ ${escapeHtml(item.member.name)} 어르신 매칭</span>`
-                      : `<span class="text-[var(--error)]">매칭 실패 (입금확인 불가 목록 추가 가능)</span>`}
-                  </div>
-                </div>`).join('')}
+            <div class="overflow-x-auto max-h-80 overflow-y-auto">
+              <table class="w-full text-xs text-left border-collapse min-w-[700px]">
+                <thead class="bg-[var(--background)] border-b border-[var(--border)] text-[var(--muted-foreground)] sticky top-0">
+                  <tr>
+                    <th class="px-2.5 py-2 font-semibold">거래일</th>
+                    <th class="px-2.5 py-2 font-semibold text-center">구분</th>
+                    <th class="px-2.5 py-2 font-semibold">적요 / 보낸분·받는분</th>
+                    <th class="px-2.5 py-2 font-semibold text-right">금액</th>
+                    <th class="px-2.5 py-2 font-semibold">자동 분류 (수정 가능)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[var(--border)]">
+                  ${activeRows.map(tx => `
+                    <tr class="${tx.category === 'ignore' ? 'opacity-50' : ''}">
+                      <td class="px-2.5 py-2 font-mono whitespace-nowrap">${escapeHtml(tx.date)}</td>
+                      <td class="px-2.5 py-2 text-center whitespace-nowrap">
+                        ${tx.direction === 'in'
+                          ? '<span class="px-1.5 py-0.5 rounded text-xs font-bold text-[var(--success)] border border-[var(--border)]">입금</span>'
+                          : '<span class="px-1.5 py-0.5 rounded text-xs font-bold text-[var(--error)] border border-[var(--border)]">출금</span>'}
+                      </td>
+                      <td class="px-2.5 py-2">
+                        <div class="font-semibold">${escapeHtml(tx.desc)}</div>
+                        <div class="text-xs text-[var(--muted-foreground)]">${escapeHtml([tx.summary, tx.memo].filter(Boolean).join(' · ') || '-')}</div>
+                      </td>
+                      <td class="px-2.5 py-2 text-right font-bold tabular-nums whitespace-nowrap ${tx.direction === 'in' ? 'text-[var(--success)]' : 'text-[var(--error)]'}">
+                        ${tx.direction === 'in' ? '+' : '-'}${fmtWon(tx.amount)}
+                      </td>
+                      <td class="px-2.5 py-2">
+                        <select data-kb-cat-id="${tx.id}" class="w-full px-2 py-1 text-xs rounded border border-[var(--border)] bg-[var(--background)] text-[var(--foreground)]">
+                          ${buildKbCategoryOptions(tx)}
+                        </select>
+                      </td>
+                    </tr>`).join('')}
+                </tbody>
+              </table>
             </div>
           </div>`;
 
-        const applyBtn = $('btn-apply-bank-matches');
+        container.querySelectorAll('select[data-kb-cat-id]').forEach(sel => {
+          sel.addEventListener('change', e => {
+            const tx = kbParsedRows.find(x => x.id === e.target.dataset.kbCatId);
+            if (tx) {
+              tx.category = e.target.value;
+              renderKbResults();
+            }
+          });
+        });
+
+        const applyBtn = $('btn-apply-kb-all');
         if (applyBtn) {
-          applyBtn.addEventListener('click', () => {
-            const lg = getMonthLedger(state.currentMonth);
-            let applied = 0;
-            lastMatches.forEach(item => {
-              if (!item.member) return;
-              const m = item.member;
-              if (!lg[m.id]) {
-                lg[m.id] = {
-                  totalBenefit: m.defTotal, copay: m.defCopay, meal: m.defMeal, other: m.defOther,
-                  carryover: 0, paid: 0, paidDate: '', method: '계좌이체', payer: item.depositor, note: ''
-                };
-              }
-              lg[m.id].paid = item.amount;
-              lg[m.id].paidDate = item.date;
-              lg[m.id].method = '계좌이체';
-              lg[m.id].payer = item.depositor;
-              lg[m.id].note = `입금내역 자동대조 반영 (${item.date})`;
-              applied++;
+          applyBtn.addEventListener('click', () => applyKbTransactions(activeRows));
+        }
+      }
+
+      function applyKbTransactions(activeRows) {
+        const ym = state.currentMonth;
+        const mode = $('kb-apply-mode').value;
+        const fin = getMonthFinance(ym);
+        const lg = getMonthLedger(ym);
+        const unid = getMonthUnidentified(ym);
+        const u = getUnitPrices();
+
+        const agg = {
+          revNhis: 0, revSubsidy: 0, revMisc: 0,
+          expSalary: 0, expInsurance: 0, expSeverance: 0,
+          expRent: 0, expUtilities: 0, expVehicle: 0,
+          expSnack: 0, expProgram: 0, expFees: 0
+        };
+        const copayByMember = {};
+        const newUnid = [];
+        const subsidyNotes = [];
+        const miscNotes = [];
+
+        activeRows.forEach(tx => {
+          if (tx.category === 'ignore') return;
+          if (tx.category === 'rev_nhis') agg.revNhis += tx.amount;
+          else if (tx.category === 'rev_subsidy') { agg.revSubsidy += tx.amount; subsidyNotes.push(tx.desc); }
+          else if (tx.category === 'rev_misc') { agg.revMisc += tx.amount; miscNotes.push(tx.desc); }
+          else if (tx.category === 'exp_salary') agg.expSalary += tx.amount;
+          else if (tx.category === 'exp_insurance') agg.expInsurance += tx.amount;
+          else if (tx.category === 'exp_severance') agg.expSeverance += tx.amount;
+          else if (tx.category === 'exp_rent') agg.expRent += tx.amount;
+          else if (tx.category === 'exp_utilities') agg.expUtilities += tx.amount;
+          else if (tx.category === 'exp_vehicle') agg.expVehicle += tx.amount;
+          else if (tx.category === 'exp_snack') agg.expSnack += tx.amount;
+          else if (tx.category === 'exp_program') agg.expProgram += tx.amount;
+          else if (tx.category === 'exp_fees') agg.expFees += tx.amount;
+          else if (tx.category === 'unidentified') {
+            newUnid.push({
+              id: 'u' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+              date: tx.date,
+              amount: tx.amount,
+              note: `${tx.desc}${tx.summary ? ' (' + tx.summary + ')' : ''} [국민은행 미확인]`
             });
-            saveState();
-            $('modal-bank-match').classList.add('hidden');
-            renderAll();
-            showToast(`은행 입금내역 ${applied}건을 ${getMonthLabel(state.currentMonth)} 수납대장에 반영했습니다.`);
+          } else if (tx.category.startsWith('copay:')) {
+            const mId = tx.category.slice(6);
+            if (!copayByMember[mId]) copayByMember[mId] = { amount: 0, date: tx.date, payer: tx.desc };
+            copayByMember[mId].amount += tx.amount;
+            if (tx.date >= copayByMember[mId].date) {
+              copayByMember[mId].date = tx.date;
+              copayByMember[mId].payer = tx.desc;
+            }
+          }
+        });
+
+        // Apply Revenue & Expenses
+        Object.keys(agg).forEach(k => {
+          if (mode === 'replace') fin[k] = agg[k];
+          else fin[k] = (Number(fin[k]) || 0) + agg[k];
+        });
+        if (subsidyNotes.length > 0) fin.revSubsidyMemo = [...new Set(subsidyNotes)].slice(0, 4).join(', ');
+        if (miscNotes.length > 0) fin.revMiscMemo = [...new Set(miscNotes)].slice(0, 4).join(', ');
+
+        // Apply Elder Co-pay Deposits
+        if (mode === 'replace') {
+          Object.keys(copayByMember).forEach(mId => {
+            const m = state.members.find(x => x.id === mId);
+            if (!m) return;
+            if (!lg[mId]) {
+              const days = u.meal > 0 ? Math.round((Number(m.defMeal) || 0) / u.meal) : 20;
+              lg[mId] = {
+                attendDays: days, totalBenefit: m.defTotal, copay: m.defCopay, meal: days * u.meal, snack: days * u.snack, other: m.defOther,
+                carryover: 0, paid: 0, paidDate: '', method: '계좌이체', payer: '', note: ''
+              };
+            }
+            lg[mId].paid = copayByMember[mId].amount;
+            lg[mId].paidDate = copayByMember[mId].date;
+            lg[mId].method = '계좌이체';
+            lg[mId].payer = copayByMember[mId].payer;
+            lg[mId].note = `국민은행 통장 자동반영 (${copayByMember[mId].date})`;
+          });
+        } else {
+          Object.keys(copayByMember).forEach(mId => {
+            const m = state.members.find(x => x.id === mId);
+            if (!m) return;
+            if (!lg[mId]) {
+              const days = u.meal > 0 ? Math.round((Number(m.defMeal) || 0) / u.meal) : 20;
+              lg[mId] = {
+                attendDays: days, totalBenefit: m.defTotal, copay: m.defCopay, meal: days * u.meal, snack: days * u.snack, other: m.defOther,
+                carryover: 0, paid: 0, paidDate: '', method: '계좌이체', payer: '', note: ''
+              };
+            }
+            lg[mId].paid = (Number(lg[mId].paid) || 0) + copayByMember[mId].amount;
+            lg[mId].paidDate = copayByMember[mId].date;
+            lg[mId].method = '계좌이체';
+            lg[mId].payer = copayByMember[mId].payer;
+            lg[mId].note = `국민은행 통장 합산반영 (${copayByMember[mId].date})`;
           });
         }
 
-        const sendUnidBtn = $('btn-send-unmatched-unid');
-        if (sendUnidBtn) {
-          sendUnidBtn.addEventListener('click', () => {
-            const list = getMonthUnidentified(state.currentMonth);
-            let added = 0;
-            lastMatches.forEach(item => {
-              if (item.member) return;
-              list.push({
-                id: 'u' + Date.now() + '_' + added,
-                date: item.date,
-                amount: item.amount,
-                note: `${item.depositor} (자동대조 미확인)`
-              });
-              added++;
-            });
-            saveState();
-            $('modal-bank-match').classList.add('hidden');
-            switchTab('finance');
-            showToast(`미확인 입금 ${added}건을 [5. 입금확인 불가한 목록]에 추가했습니다.`);
-          });
+        // Apply Unidentified Deposits
+        if (mode === 'replace') {
+          state.unidentifiedByMonth[ym] = newUnid;
+        } else {
+          state.unidentifiedByMonth[ym] = unid.concat(newUnid);
         }
+
+        saveState();
+        $('modal-bank-match').classList.add('hidden');
+        switchTab('finance');
+        showToast(`국민은행 통장 내역 ${activeRows.filter(x => x.category !== 'ignore').length}건을 ${getMonthLabel(ym)} 월간 결산·수납대장·미확인 목록에 일괄 반영했습니다.`);
+      }
+
+      function runBankMatch() {
+        const text = ($('bank-paste-area').value || '').trim();
+        if (!text) {
+          $('bank-match-results').innerHTML = '<div class="text-xs text-[var(--error)]">국민은행 엑셀/CSV 파일을 선택하거나 거래내역을 붙여넣어 주세요.</div>';
+          return;
+        }
+        const matrix = parseTextToMatrix(text);
+        kbParsedRows = parseKbMatrix(matrix);
+        renderKbResults();
+      }
+
+      function handleKbFileUpload(file) {
+        if (!file) return;
+        $('kb-file-name').textContent = file.name;
+        const lowerName = file.name.toLowerCase();
+
+        if (lowerName.endsWith('.xlsx') || lowerName.endsWith('.xls')) {
+          if (typeof XLSX === 'undefined') {
+            $('bank-match-results').innerHTML = '<div class="text-xs text-[var(--warning)]">현재 미리보기 창에서는 .xlsx 직접 읽기가 제한됩니다. 무료 웹 주소(GitHub Pages)에서 열거나, 엑셀에서 거래내역을 복사(Ctrl+A → Ctrl+C)해서 위 칸에 붙여넣어 주세요!</div>';
+            return;
+          }
+          const reader = new FileReader();
+          reader.onload = ev => {
+            try {
+              const data = new Uint8Array(ev.target.result);
+              const wb = XLSX.read(data, { type: 'array' });
+              const firstSheet = wb.Sheets[wb.SheetNames[0]];
+              const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: '' });
+              kbParsedRows = parseKbMatrix(matrix);
+              renderKbResults();
+            } catch (err) {
+              $('bank-match-results').innerHTML = '<div class="text-xs text-[var(--error)]">엑셀 파일 읽기에 실패했습니다. 암호가 걸린 국민은행 파일이라면 엑셀에서 연 뒤 표를 복사(Ctrl+C)해서 위 칸에 붙여넣어 주세요!</div>';
+            }
+          };
+          reader.readAsArrayBuffer(file);
+          return;
+        }
+
+        // CSV / TXT with UTF-8 + EUC-KR(CP949) automatic Korean encoding detection
+        const reader = new FileReader();
+        reader.onload = ev => {
+          const buf = ev.target.result;
+          let text = new TextDecoder('utf-8').decode(buf);
+          if (text.includes('\uFFFD') || !/(거래일|입금|출금|적요|보낸분|받는분|기재)/.test(text)) {
+            try {
+              const krText = new TextDecoder('euc-kr').decode(buf);
+              if (/(거래일|입금|출금|적요|보낸분|받는분|기재)/.test(krText) || !krText.includes('\uFFFD')) {
+                text = krText;
+              }
+            } catch (e) { /* keep utf-8 */ }
+          }
+          $('bank-paste-area').value = text;
+          runBankMatch();
+        };
+        reader.readAsArrayBuffer(file);
+      }
+
+      function openKbBankModal() {
+        $('kb-filter-month-label').textContent = `현재 선택월(${getMonthLabel(state.currentMonth)}) 내역만 불러오기`;
+        $('bank-match-results').innerHTML = '';
+        $('kb-file-name').textContent = '선택된 파일 없음 (.xlsx, .xls, .csv 지원)';
+        kbParsedRows = [];
+        $('modal-bank-match').classList.remove('hidden');
       }
 
       // =========================================================================
@@ -3516,27 +3940,42 @@
         showToast('수납 내역을 저장했습니다.');
       });
 
-      // Bank Match modal
-      $('btn-open-bank-match').addEventListener('click', () => {
-        $('bank-match-results').innerHTML = '';
-        $('modal-bank-match').classList.remove('hidden');
+      // KB국민은행 입출금 통장 올리기 modal events
+      $('btn-fin-open-kb').addEventListener('click', openKbBankModal);
+      $('btn-open-bank-match').addEventListener('click', openKbBankModal);
+      $('kb-filter-month').addEventListener('change', () => {
+        if (kbParsedRows.length > 0) renderKbResults();
       });
       $('btn-sample-bank-paste').addEventListener('click', () => {
         const ym = state.currentMonth;
+        const ymd = ym.replace('-', '.');
         $('bank-paste-area').value = [
-          `${ym}-10, 최성민, 229500`,
-          `${ym}-11, 이지현, 263000`
+          'KB국민은행 거래내역조회',
+          '계좌번호: 123401-04-123456',
+          '거래일시\t적요\t보낸분/받는분\t송금메모\t출금액\t입금액\t잔액',
+          `${ymd}.05 09:12:00\tCMS입금\t정수진\t\t0\t153,000\t8,153,000`,
+          `${ymd}.08 10:30:11\t타행이체\t박영수\t김순자본인부담\t0\t298,000\t8,451,000`,
+          `${ymd}.10 11:05:44\t전자금융\t국민건강보험공단\t장기요양급여\t0\t5,211,500\t13,662,500`,
+          `${ymd}.10 14:20:00\t타행이체\t이지현\t\t0\t272,000\t13,934,500`,
+          `${ymd}.11 16:02:19\t무통장입금\t무통장입금\t창구입금\t0\t113,000\t14,047,500`,
+          `${ymd}.12 09:00:00\t보조금\t파주시청\t장기근속장려금\t0\t350,000\t14,397,500`,
+          `${ymd}.15 10:00:00\t자동이체\t건물임대료\t12월월세\t950,000\t0\t13,447,500`,
+          `${ymd}.16 11:15:00\t자동이체\t한국전력공사\t전기요금\t245,000\t0\t13,202,500`,
+          `${ymd}.18 15:40:00\t체크카드\t농협하나로마트\t어르신간식\t310,000\t0\t12,892,500`,
+          `${ymd}.19 13:10:00\t체크카드\tGS칼텍스주유소\t송영차량주유\t210,000\t0\t12,682,500`,
+          `${ymd}.20 14:00:00\t체크카드\t다이소문산점\t미술프로그램교구\t120,000\t0\t12,562,500`,
+          `${ymd}.25 09:30:00\t급여이체\t직원급여\t요양보호사급여\t2,800,000\t0\t9,762,500`,
+          `${ymd}.25 09:35:00\t자동이체\t사회보험통합징수\t4대보험\t320,000\t0\t9,442,500`,
+          `${ymd}.25 09:40:00\t자동이체\tKB퇴직연금DC\t퇴직적립금\t230,000\t0\t9,212,500`,
+          `${ymd}.26 10:12:00\t수수료\t케어포사용료\t월정기수수료\t85,000\t0\t9,127,500`,
+          `${ymd}.28 00:01:00\t결산이자\t결산이자\t\t0\t12,500\t9,140,000`
         ].join('\n');
+        runBankMatch();
       });
       $('bank-csv-file').addEventListener('change', e => {
         const file = e.target.files[0];
-        if (!file) return;
-        const reader = new FileReader();
-        reader.onload = ev => {
-          $('bank-paste-area').value = String(ev.target.result || '');
-          runBankMatch();
-        };
-        reader.readAsText(file, 'utf-8');
+        handleKbFileUpload(file);
+        e.target.value = '';
       });
       $('btn-run-bank-match').addEventListener('click', runBankMatch);
 
